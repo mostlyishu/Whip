@@ -1,0 +1,79 @@
+:root {
+  /* Brand colors */
+  --brand-black: #030407;
+  --brand-silver: #AAB0C4;
+  --brand-lime: #BBF23A;
+
+  /* Backgrounds */
+  --bg-primary: var(--brand-black);
+  --bg-sidebar: #0C0E13;
+  --bg-surface: #11141A;
+  --bg-hover: #1A1E26;
+  --bg-active: #222730;
+
+  /* Text */
+  --text-primary: #F3F4F6;
+  --text-secondary: var(--brand-silver);
+  --text-muted: #858CA0;
+
+  /* Accent */
+  --accent: var(--brand-lime);
+  --accent-hover: #C9FA59;
+  --accent-soft: rgba(187, 242, 58, 0.10);
+  --accent-text: var(--brand-black);
+
+  /* Borders */
+  --border-subtle: #252830;
+  --border-default: #343842;
+
+  /* Status colors */
+  --color-success: #BBF23A;
+  --color-error: #F87171;
+  --color-warning: #FBBF24;
+
+  /* Typography */
+  --font-sans: "Geist", sans-serif;
+  --font-mono: "Geist Mono", monospace;
+
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+  --text-3xl: 40px;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Border radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  /* Layout */
+  --sidebar-width: 260px;
+  --sidebar-collapsed-width: 64px;
+  --chat-max-width: 800px;
+  --header-height: 64px;
+
+  /* Animation */
+  --transition-fast: 120ms ease;
+  --transition-normal: 200ms ease;
+  --transition-slow: 300ms ease;
+
+  /* Shadows */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.2);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.4);
+}
