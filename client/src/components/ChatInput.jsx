@@ -1,16 +1,16 @@
 import { useState } from "react";
 
-function ChatInput({ onSendMessage }) {
+function ChatInput({ onSendMessage, isLoading }) {
   const [input, setInput] = useState("");
 
   function handleSubmit(event) {
-    event.preventDefault();
+  event.preventDefault();
 
-    if (!input.trim()) return;
+  if (!input.trim() || isLoading) return;
 
-    onSendMessage(input);
-    setInput("");
-  }
+  onSendMessage(input);
+  setInput("");
+}
 
   return (
     <form
@@ -22,10 +22,14 @@ function ChatInput({ onSendMessage }) {
         value={input}
         onChange={(event) => setInput(event.target.value)}
         placeholder="Ask Whip anything..."
+        disabled={isLoading}
       />
 
-      <button type="submit">
-        Send
+      <button
+        type="submit"
+        disabled={isLoading}
+      >
+        {isLoading ? "Thinking..." : "Send"}
       </button>
     </form>
   );

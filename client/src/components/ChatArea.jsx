@@ -1,6 +1,6 @@
 import ChatInput from "./ChatInput";
 
-function ChatArea({ messages, onSendMessage }) {
+function ChatArea({ messages, onSendMessage, isLoading }) {
   return (
     <main className="chat-area">
       <header className="chat-header">
@@ -23,11 +23,20 @@ function ChatArea({ messages, onSendMessage }) {
                 {message.content}
               </div>
             ))}
+
+            {isLoading && (
+              <div className="message assistant">
+                Whip is thinking...
+              </div>
+            )}
           </div>
         )}
       </section>
 
-      <ChatInput onSendMessage={onSendMessage} />
+      <ChatInput
+        onSendMessage={onSendMessage}
+        isLoading={isLoading}
+      />
     </main>
   );
 }
