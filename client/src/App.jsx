@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import "./App.css";
 import Sidebar from "./components/Sidebar";
 import ChatArea from "./components/ChatArea";
-import { checkServer, sendChatMessage } from "./services/api";
+import {
+  checkServer,
+  streamChatMessage,
+} from "./services/api";
 import useMediaQuery from "./hooks/useMediaQuery";
 import useKeyboardShortcuts from "./hooks/useKeyboardShortcuts";
 
@@ -70,53 +73,80 @@ useEffect(() => {
     testServer();
   }, []);
 
-  async function sendMessage(text) {
-    if (!text.trim() || isLoading) return;
+async function sendMessage(text) {
+  if (!text.trim() || isLoading) return;
 
-    const userMessage = {
-      id: crypto.randomUUID(),
-      role: "user",
-      content: text,
-    };
+  const userMessage = {
+    id: crypto.randomUUID(),
+    role: "user",
+    content: text.trim(),
+  };
 
-    setMessages((currentMessages) => [
-      ...currentMessages,
-      userMessage,
-    ]);
+  const assistantId = crypto.randomUUID();
 
-    setIsLoading(true);
+  const assistantMessage = {
+    id: assistantId,
+    role: "assistant",
+    content: "",
+    isStreaming: true,
+  };
 
-    try {
+  setMessages((current) => [
+    ...current,
+    userMessage,
+    assistantMessage,
+  ]);
 
-      const data = await sendChatMessage(text);
+  setIsLoading(true);
 
-      const assistantMessage = {
+  try {
+    await streamChatMessage(text.trim(), {
+      onDelta: (delta) => {
+        setMessages((current) =>
+          current.map((message) =>
+            message.id === assistantId
+              ? {
+                  ...message,
+                  content:
+                    message.content + delta,
+                }
+              : message
+          )
+        );
+      },
+    });
+  } catch (error) {
+    console.error("Chat streaming error:", error);
+
+    setMessages((current) => [
+      ...current.filter(
+        (message) =>
+          message.id !== assistantId ||
+          message.content.length > 0
+      ),
+      {
         id: crypto.randomUUID(),
         role: "assistant",
-        content: data.response,
-      };
+        type: "error",
+        content:
+          "Whip couldn't complete the response. Please try again.",
+      },
+    ]);
+  } finally {
+    setMessages((current) =>
+      current.map((message) =>
+        message.id === assistantId
+          ? {
+              ...message,
+              isStreaming: false,
+            }
+          : message
+      )
+    );
 
-      setMessages((currentMessages) => [
-        ...currentMessages,
-        assistantMessage,
-      ]);
-    } catch (error) {
-      console.error("Chat error:", error);
-
-      setMessages((current) => [
-        ...current,
-        {
-          id: crypto.randomUUID(),
-          role: "assistant",
-          type: "error",
-          content:
-            "Whip couldn't generate a response. Please try again.",
-        },
-      ]);
-    } finally {
-      setIsLoading(false);
-    }
+    setIsLoading(false);
   }
+}
   function startNewChat() {
   if (isLoading) return;
 

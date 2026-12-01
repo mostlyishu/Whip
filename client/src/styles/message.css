@@ -280,3 +280,30 @@
   color: var(--text-secondary);
   font-size: 13px;
 }
+.streaming-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 16px;
+  margin-top: var(--space-1);
+  background: var(--accent);
+  border-radius: 2px;
+  vertical-align: middle;
+  animation: streaming-blink 1s ease-in-out infinite;
+}
+
+@keyframes streaming-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .streaming-cursor {
+    animation: none;
+  }
+}

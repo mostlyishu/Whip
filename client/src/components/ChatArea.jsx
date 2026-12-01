@@ -14,6 +14,13 @@ function ChatArea({
   const messagesEndRef = useRef(null);
 
   const hasMessages = messages.length > 0;
+  const isWaitingForResponse =
+  isLoading &&
+  messages.some(
+    (message) =>
+      message.isStreaming &&
+      !message.content
+  );
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
@@ -52,16 +59,21 @@ function ChatArea({
           </WelcomeScreen>
         ) : (
           <div className="messages">
-                          {messages.map((message) => (
-                              <Message
-                                  key={message.id}
-                                  message={message}
-                              />
-                          ))}
+              {messages
+                .filter(
+                  (message) =>
+                    !message.isStreaming ||
+                    message.content.length > 0
+                )
+                .map((message) => (
+                  <Message
+                    key={message.id}
+                    message={message}
+                  />
+                ))}
 
-            {isLoading && (
-                              <div
-                                  className="thinking-indicator"
+            {isWaitingForResponse && (
+  <div className="thinking-indicator"
                                   role="status"
                                   aria-live="polite"
                               >
