@@ -1,42 +1,94 @@
+import { useEffect, useRef } from "react";
 import ChatInput from "./ChatInput";
+import WelcomeScreen from "./WelcomeScreen";
+import Message from "./Message";
+import { Menu } from "lucide-react";
 
-function ChatArea({ messages, onSendMessage, isLoading }) {
+function ChatArea({
+  messages,
+  onSendMessage,
+  isLoading,
+  isMobile,
+  onToggleSidebar,
+}) {
+  const messagesEndRef = useRef(null);
+
+  const hasMessages = messages.length > 0;
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({
+      behavior: "instant",
+      block: "end",
+    });
+  }, [messages, isLoading]);
+
   return (
     <main className="chat-area">
       <header className="chat-header">
-        <h2>Whip</h2>
-      </header>
+  {isMobile && (
+    <button
+      type="button"
+      className="icon-button mobile-menu-button"
+      onClick={onToggleSidebar}
+      aria-label="Open navigation"
+    >
+      <Menu size={22} />
+    </button>
+  )}
+
+  <div className="model-label">
+    <span className="model-dot" />
+    <h2>Whip Intelligence</h2>
+  </div>
+</header>
 
       <section className="chat-content">
-        {messages.length === 0 ? (
-          <div className="welcome-message">
-            <h1>Think. Ask. Whip.</h1>
-            <p>Your personal AI workspace.</p>
-          </div>
+        {!hasMessages ? (
+          <WelcomeScreen onSuggestion={onSendMessage}>
+            <ChatInput
+              onSendMessage={onSendMessage}
+              isLoading={isLoading}
+            />
+          </WelcomeScreen>
         ) : (
           <div className="messages">
-            {messages.map((message) => (
-              <div
-                key={message.id}
-                className={`message ${message.role}`}
-              >
-                {message.content}
-              </div>
-            ))}
+                          {messages.map((message) => (
+                              <Message
+                                  key={message.id}
+                                  message={message}
+                              />
+                          ))}
 
             {isLoading && (
-              <div className="message assistant">
-                Whip is thinking...
+                              <div
+                                  className="thinking-indicator"
+                                  role="status"
+                                  aria-live="polite"
+                              >
+                <span />
+                <span />
+                <span />
+                <small>Whip is thinking</small>
               </div>
             )}
+
+            <div ref={messagesEndRef} />
           </div>
         )}
       </section>
 
-      <ChatInput
-        onSendMessage={onSendMessage}
-        isLoading={isLoading}
-      />
+      {hasMessages && (
+        <div className="chat-composer-wrapper">
+          <ChatInput
+            onSendMessage={onSendMessage}
+            isLoading={isLoading}
+          />
+        </div>
+      )}
+
+      <footer className="chat-footer">
+        Think. Ask. Whip.
+      </footer>
     </main>
   );
 }

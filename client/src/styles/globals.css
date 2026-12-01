@@ -99,3 +99,24 @@ pre {
     scroll-behavior: auto !important;
   }
 }
+/* Accessible focus indicators */
+
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Touch-friendly interactions */
+
+@media (pointer: coarse) {
+  .icon-button,
+  .message-action,
+  .code-action,
+  .composer-icon-button,
+  .send-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
