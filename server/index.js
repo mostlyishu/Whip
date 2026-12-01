@@ -3,8 +3,10 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 
-const { generateResponse } = require("./services/ai");
-
+const {
+  generateResponse,
+  generateStream,
+} = require("./services/ai");
 const app = express();
 
 app.use(cors());
@@ -41,6 +43,118 @@ app.post("/api/chat", async (req, res) => {
       success: false,
       message: "Something went wrong while generating the response.",
     });
+  }
+});
+app.post("/api/chat/stream", async (req, res) => {
+  const { message } = req.body || {};
+
+  // Validate the incoming message
+  if (
+    typeof message !== "string" ||
+    !message.trim()
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Message is required",
+    });
+  }
+
+  if (message.length > 20000) {
+    return res.status(400).json({
+      success: false,
+      message: "Message is too long",
+    });
+  }
+
+  const controller = new AbortController();
+
+  function handleDisconnect() {
+    if (!res.writableEnded) {
+      controller.abort();
+    }
+  }
+
+  res.on("close", handleDisconnect);
+
+  try {
+    // Configure streaming headers
+    res.setHeader(
+      "Content-Type",
+      "application/x-ndjson; charset=utf-8"
+    );
+
+    res.setHeader(
+      "Cache-Control",
+      "no-cache, no-transform"
+    );
+
+    res.setHeader(
+      "X-Accel-Buffering",
+      "no"
+    );
+
+    res.flushHeaders();
+
+    // Request streaming generation from Groq
+    const stream = await generateStream(
+      message.trim(),
+      controller.signal
+    );
+
+    for await (const chunk of stream) {
+      if (
+        controller.signal.aborted ||
+        res.destroyed
+      ) {
+        break;
+      }
+
+      const content =
+        chunk.choices[0]?.delta?.content;
+
+      if (content) {
+        res.write(
+          JSON.stringify({
+            type: "delta",
+            content,
+          }) + "\n"
+        );
+      }
+    }
+
+    if (
+      !controller.signal.aborted &&
+      !res.destroyed
+    ) {
+      res.write(
+        JSON.stringify({
+          type: "done",
+        }) + "\n"
+      );
+    }
+  } catch (error) {
+    if (!controller.signal.aborted) {
+      console.error("Streaming error:", error);
+
+      if (!res.destroyed) {
+        res.write(
+          JSON.stringify({
+            type: "error",
+            message:
+              "Whip couldn't complete the response.",
+          }) + "\n"
+        );
+      }
+    }
+  } finally {
+    res.removeListener(
+      "close",
+      handleDisconnect
+    );
+
+    if (!res.destroyed && !res.writableEnded) {
+      res.end();
+    }
   }
 });
 
