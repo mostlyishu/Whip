@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import "./App.css";
 import Sidebar from "./components/Sidebar";
 import ChatArea from "./components/ChatArea";
+import KeyboardShortcuts from "./components/KeyboardShortcuts";
 import {
   checkServer,
   streamChatMessage,
@@ -15,6 +16,8 @@ function App() {
   const [isLoading, setIsLoading] = useState(false);
   const isMobile = useMediaQuery("(max-width: 768px)");
   const abortControllerRef = useRef(null);
+  const [shortcutsOpen, setShortcutsOpen] =
+  useState(false);
   
 
 const [sidebarCollapsed, setSidebarCollapsed] =
@@ -48,24 +51,6 @@ const [mobileSidebarOpen, setMobileSidebarOpen] =
   }
 }, [sidebarCollapsed]);
 
-useEffect(() => {
-  if (!isMobile || !mobileSidebarOpen) return;
-
-  function handleEscape(event) {
-    if (event.key === "Escape") {
-      setMobileSidebarOpen(false);
-    }
-  }
-
-  window.addEventListener("keydown", handleEscape);
-
-  return () => {
-    window.removeEventListener(
-      "keydown",
-      handleEscape
-    );
-  };
-}, [isMobile, mobileSidebarOpen]);
 
   useEffect(() => {
     async function testServer() {
@@ -188,6 +173,37 @@ async function sendMessage(text) {
 function stopGeneration() {
   abortControllerRef.current?.abort();
 }
+function openShortcuts() {
+  setMobileSidebarOpen(false);
+  setShortcutsOpen(true);
+}
+
+function closeShortcuts() {
+  setShortcutsOpen(false);
+}
+
+function toggleShortcuts() {
+  if (shortcutsOpen) {
+    closeShortcuts();
+  } else {
+    openShortcuts();
+  }
+}
+function handleEscape() {
+  if (shortcutsOpen) {
+    closeShortcuts();
+    return;
+  }
+
+  if (isMobile && mobileSidebarOpen) {
+    setMobileSidebarOpen(false);
+    return;
+  }
+
+  if (isLoading) {
+    stopGeneration();
+  }
+}
 
   function startNewChat() {
   if (isLoading) return;
@@ -203,17 +219,28 @@ function toggleSidebar() {
     setSidebarCollapsed((current) => !current);
   }
 }
+
 useKeyboardShortcuts({
   onNewChat: startNewChat,
+
   onToggleSidebar: toggleSidebar,
 
   onFocusComposer: () => {
     if (isMobile && mobileSidebarOpen) return;
 
-    document.querySelector(
-      ".composer textarea"
-    )?.focus();
+    document
+      .querySelector(".composer textarea")
+      ?.focus();
   },
+
+  onToggleShortcuts: toggleShortcuts,
+
+  onEscape: handleEscape,
+
+  shortcutsOpen,
+
+  mobileSidebarOpen:
+    isMobile && mobileSidebarOpen,
 });
 
 return (
@@ -233,6 +260,7 @@ return (
         isMobile={isMobile}
         onToggle={toggleSidebar}
         isLoading={isLoading}
+        onOpenShortcuts={openShortcuts}
       />
     )}
 
@@ -253,6 +281,12 @@ return (
     <div className="server-status">
       {serverStatus}
     </div>
+
+    {shortcutsOpen && (
+      <KeyboardShortcuts
+        onClose={closeShortcuts}
+      />
+    )}
   </div>
 );
 }

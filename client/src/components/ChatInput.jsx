@@ -112,7 +112,7 @@ function ChatInput({
             className="send-button stop-button"
             onClick={onStopGeneration}
             aria-label="Stop generation"
-            title="Stop generation"
+            title="Stop generation (Esc)"
           >
             <Square
               size={16}

@@ -1,34 +1,73 @@
 import { useEffect } from "react";
+import { isMac } from "../config/shortcuts";
 
 function useKeyboardShortcuts({
   onNewChat,
   onToggleSidebar,
   onFocusComposer,
+  onToggleShortcuts,
+  onEscape,
+  shortcutsOpen,
+  mobileSidebarOpen,
 }) {
   useEffect(() => {
     function handleKeyDown(event) {
-      if (event.isComposing || event.repeat) return;
-
-      const modifier = event.metaKey || event.ctrlKey;
-
-      if (!modifier || !event.shiftKey || event.altKey) {
+      if (
+        event.repeat ||
+        event.isComposing ||
+        event.defaultPrevented
+      ) {
         return;
       }
 
-      switch (event.key.toLowerCase()) {
+      const key = event.key.toLowerCase();
+
+      const modifier = isMac
+        ? event.metaKey
+        : event.ctrlKey;
+
+      if (key === "escape") {
+        onEscape?.();
+        return;
+      }
+
+      if (
+        modifier &&
+        !event.shiftKey &&
+        !event.altKey &&
+        key === "/"
+      ) {
+        event.preventDefault();
+        onToggleShortcuts?.();
+        return;
+      }
+
+      if (shortcutsOpen || mobileSidebarOpen) {
+        return;
+      }
+
+      if (
+        !modifier ||
+        !event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      switch (key) {
         case "o":
           event.preventDefault();
-          onNewChat();
+          onNewChat?.();
           break;
 
         case "b":
           event.preventDefault();
-          onToggleSidebar();
+          onToggleSidebar?.();
           break;
 
         case "k":
           event.preventDefault();
-          onFocusComposer();
+          onFocusComposer?.();
           break;
 
         default:
@@ -36,7 +75,10 @@ function useKeyboardShortcuts({
       }
     }
 
-    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener(
+      "keydown",
+      handleKeyDown
+    );
 
     return () => {
       window.removeEventListener(
@@ -48,6 +90,10 @@ function useKeyboardShortcuts({
     onNewChat,
     onToggleSidebar,
     onFocusComposer,
+    onToggleShortcuts,
+    onEscape,
+    shortcutsOpen,
+    mobileSidebarOpen,
   ]);
 }
 

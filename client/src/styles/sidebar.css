@@ -282,3 +282,27 @@
     opacity: 1;
   }
 }
+.shortcuts-trigger {
+  flex-shrink: 0;
+}
+
+.shortcuts-trigger:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.sidebar-shortcut-key {
+  margin-left: auto;
+  padding: 2px 5px;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.sidebar-collapsed .shortcuts-trigger {
+  justify-content: center;
+}

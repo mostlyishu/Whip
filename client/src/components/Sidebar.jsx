@@ -9,6 +9,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  Keyboard,
   X,
 } from "lucide-react";
 
@@ -16,6 +17,7 @@ import "../styles/sidebar.css";
 import BrandMark from "./ui/BrandMark";
 import { useRef } from "react";
 import useFocusTrap from "../hooks/useFocusTrap";
+import { modifierKey } from "../config/shortcuts";
 
 const navigationItems = [
   { label: "Search chats", icon: Search },
@@ -31,6 +33,7 @@ function Sidebar({
   isMobile,
   onToggle,
   isLoading,
+  onOpenShortcuts,
 }) {
   const ToggleIcon = isMobile
     ? X
@@ -74,7 +77,7 @@ function Sidebar({
           onClick={onToggle}
           aria-label={toggleLabel}
           aria-expanded={!collapsed}
-          title={toggleLabel}
+          title={`${toggleLabel} (${modifierKey} + Shift + B)`}
         >
           <ToggleIcon size={19} />
         </button>
@@ -84,7 +87,7 @@ function Sidebar({
         className="new-chat-button"
         onClick={onNewChat}
         disabled={isLoading}
-        title="New chat"
+        title={`New chat (${modifierKey} + Shift + O)`}
         aria-label="New chat"
       >
         <Plus size={19} />
@@ -127,6 +130,26 @@ function Sidebar({
           </div>
         </section>
       )}
+
+      <button
+  type="button"
+  className="nav-item shortcuts-trigger"
+  onClick={onOpenShortcuts}
+  title={`Keyboard shortcuts (${modifierKey} + /)`}
+  aria-label="Keyboard shortcuts"
+>
+  <Keyboard size={18} />
+
+  {!collapsed && (
+    <>
+      <span>Shortcuts</span>
+
+      <kbd className="sidebar-shortcut-key">
+        {modifierKey} /
+      </kbd>
+    </>
+  )}
+</button>
 
       <div className="sidebar-footer">
         <div className="workspace-avatar">
