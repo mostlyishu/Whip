@@ -140,3 +140,28 @@
     display: none;
   }
 }
+.stop-button {
+  background: var(--accent);
+  color: var(--accent-text);
+  animation: stop-button-enter 160ms ease-out;
+}
+
+.stop-button:hover {
+  background: var(--accent-hover);
+}
+
+.stop-button:active {
+  transform: scale(0.94);
+}
+
+@keyframes stop-button-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

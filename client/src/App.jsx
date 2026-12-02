@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import "./App.css";
 import Sidebar from "./components/Sidebar";
 import ChatArea from "./components/ChatArea";
@@ -14,6 +14,8 @@ function App() {
   const [serverStatus, setServerStatus] = useState("Checking...");
   const [isLoading, setIsLoading] = useState(false);
   const isMobile = useMediaQuery("(max-width: 768px)");
+  const abortControllerRef = useRef(null);
+  
 
 const [sidebarCollapsed, setSidebarCollapsed] =
   useState(() => {
@@ -28,6 +30,12 @@ const [sidebarCollapsed, setSidebarCollapsed] =
 
 const [mobileSidebarOpen, setMobileSidebarOpen] =
   useState(false);
+
+  useEffect(() => {
+  return () => {
+    abortControllerRef.current?.abort();
+  };
+}, []);
 
   useEffect(() => {
   try {
@@ -74,7 +82,17 @@ useEffect(() => {
   }, []);
 
 async function sendMessage(text) {
-  if (!text.trim() || isLoading) return;
+  if (
+    !text.trim() ||
+    isLoading ||
+    abortControllerRef.current
+  ) {
+    return;
+  }
+
+  const controller = new AbortController();
+
+  abortControllerRef.current = controller;
 
   const userMessage = {
     id: crypto.randomUUID(),
@@ -89,6 +107,7 @@ async function sendMessage(text) {
     role: "assistant",
     content: "",
     isStreaming: true,
+    isStopped: false,
   };
 
   setMessages((current) => [
@@ -101,14 +120,17 @@ async function sendMessage(text) {
 
   try {
     await streamChatMessage(text.trim(), {
+      signal: controller.signal,
+
       onDelta: (delta) => {
+        if (controller.signal.aborted) return;
+
         setMessages((current) =>
           current.map((message) =>
             message.id === assistantId
               ? {
                   ...message,
-                  content:
-                    message.content + delta,
+                  content: message.content + delta,
                 }
               : message
           )
@@ -116,22 +138,35 @@ async function sendMessage(text) {
       },
     });
   } catch (error) {
-    console.error("Chat streaming error:", error);
+    if (controller.signal.aborted) {
+      setMessages((current) =>
+        current.map((message) =>
+          message.id === assistantId
+            ? {
+                ...message,
+                isStopped: true,
+              }
+            : message
+        )
+      );
+    } else {
+      console.error("Chat streaming error:", error);
 
-    setMessages((current) => [
-      ...current.filter(
-        (message) =>
-          message.id !== assistantId ||
-          message.content.length > 0
-      ),
-      {
-        id: crypto.randomUUID(),
-        role: "assistant",
-        type: "error",
-        content:
-          "Whip couldn't complete the response. Please try again.",
-      },
-    ]);
+      setMessages((current) => [
+        ...current.filter(
+          (message) =>
+            message.id !== assistantId ||
+            message.content.length > 0
+        ),
+        {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          type: "error",
+          content:
+            "Whip couldn't complete the response. Please try again.",
+        },
+      ]);
+    }
   } finally {
     setMessages((current) =>
       current.map((message) =>
@@ -139,14 +174,21 @@ async function sendMessage(text) {
           ? {
               ...message,
               isStreaming: false,
+              isStopped: controller.signal.aborted,
             }
           : message
       )
     );
 
+    abortControllerRef.current = null;
+
     setIsLoading(false);
   }
 }
+function stopGeneration() {
+  abortControllerRef.current?.abort();
+}
+
   function startNewChat() {
   if (isLoading) return;
 
@@ -201,6 +243,7 @@ return (
       <ChatArea
         messages={messages}
         onSendMessage={sendMessage}
+        onStopGeneration={stopGeneration}
         isLoading={isLoading}
         isMobile={isMobile}
         onToggleSidebar={toggleSidebar}

@@ -1,16 +1,22 @@
 import { useState, useRef, useEffect } from "react";
+
 import {
   ArrowUp,
   Plus,
   Globe,
   BrainCircuit,
-  LoaderCircle,
+  Square,
 } from "lucide-react";
 
 import "../styles/composer.css";
 
-function ChatInput({ onSendMessage, isLoading }) {
+function ChatInput({
+  onSendMessage,
+  onStopGeneration,
+  isLoading,
+}) {
   const [input, setInput] = useState("");
+
   const textareaRef = useRef(null);
 
   useEffect(() => {
@@ -19,8 +25,10 @@ function ChatInput({ onSendMessage, isLoading }) {
     if (textarea) {
       textarea.style.height = "auto";
 
-      textarea.style.height =
-        `${Math.min(textarea.scrollHeight, 200)}px`;
+      textarea.style.height = `${Math.min(
+        textarea.scrollHeight,
+        200
+      )}px`;
     }
   }, [input]);
 
@@ -30,6 +38,7 @@ function ChatInput({ onSendMessage, isLoading }) {
     if (!input.trim() || isLoading) return;
 
     onSendMessage(input.trim());
+
     setInput("");
   }
 
@@ -42,6 +51,7 @@ function ChatInput({ onSendMessage, isLoading }) {
       if (!input.trim() || isLoading) return;
 
       onSendMessage(input.trim());
+
       setInput("");
     }
   }
@@ -54,12 +64,13 @@ function ChatInput({ onSendMessage, isLoading }) {
       <textarea
         ref={textareaRef}
         value={input}
-        onChange={(event) => setInput(event.target.value)}
+        onChange={(event) =>
+          setInput(event.target.value)
+        }
         onKeyDown={handleKeyDown}
         placeholder="Ask Whip anything..."
         aria-label="Message Whip"
         rows={1}
-        disabled={isLoading}
       />
 
       <div className="composer-toolbar">
@@ -95,21 +106,34 @@ function ChatInput({ onSendMessage, isLoading }) {
           </button>
         </div>
 
-        <button
-          type="submit"
-          className="send-button"
-          disabled={!input.trim() || isLoading}
-          aria-label="Send message"
-        >
-          {isLoading ? (
-            <LoaderCircle
-              size={20}
-              className="loading-spinner"
+        {isLoading ? (
+          <button
+            type="button"
+            className="send-button stop-button"
+            onClick={onStopGeneration}
+            aria-label="Stop generation"
+            title="Stop generation"
+          >
+            <Square
+              size={16}
+              fill="currentColor"
+              strokeWidth={1.5}
             />
-          ) : (
-            <ArrowUp size={21} strokeWidth={2.5} />
-          )}
-        </button>
+          </button>
+        ) : (
+          <button
+            type="submit"
+            className="send-button"
+            disabled={!input.trim()}
+            aria-label="Send message"
+            title="Send message"
+          >
+            <ArrowUp
+              size={21}
+              strokeWidth={2.5}
+            />
+          </button>
+        )}
       </div>
     </form>
   );

@@ -156,10 +156,18 @@ function Message({ message }) {
                 aria-hidden="true"
               />
             )}
+              {message.isStopped && (
+                <div
+                  className="generation-stopped"
+                  role="status"
+                >
+                  Generation stopped
+                </div>
+              )}
           </div>
         )}
 
-        {!message.isStreaming && (
+        {!message.isStreaming && message.content.length > 0 && (
           <div className="message-actions">
             <button
               className="message-action"

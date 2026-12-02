@@ -7,6 +7,7 @@ import { Menu } from "lucide-react";
 function ChatArea({
   messages,
   onSendMessage,
+  onStopGeneration,
   isLoading,
   isMobile,
   onToggleSidebar,
@@ -54,6 +55,7 @@ function ChatArea({
           <WelcomeScreen onSuggestion={onSendMessage}>
             <ChatInput
               onSendMessage={onSendMessage}
+              onStopGeneration={onStopGeneration}
               isLoading={isLoading}
             />
           </WelcomeScreen>
@@ -93,6 +95,7 @@ function ChatArea({
         <div className="chat-composer-wrapper">
           <ChatInput
             onSendMessage={onSendMessage}
+            onStopGeneration={onStopGeneration}
             isLoading={isLoading}
           />
         </div>
