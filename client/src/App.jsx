@@ -9,6 +9,7 @@ import {
 } from "./services/api";
 import useMediaQuery from "./hooks/useMediaQuery";
 import useKeyboardShortcuts from "./hooks/useKeyboardShortcuts";
+import { buildConversation } from "./utils/conversation";
 
 function App() {
   const [messages, setMessages] = useState([]);
@@ -85,6 +86,12 @@ async function sendMessage(text) {
     content: text.trim(),
   };
 
+  // Build conversation context
+  const conversation = buildConversation([
+    ...messages,
+    userMessage,
+  ]);
+
   const assistantId = crypto.randomUUID();
 
   const assistantMessage = {
@@ -93,6 +100,7 @@ async function sendMessage(text) {
     content: "",
     isStreaming: true,
     isStopped: false,
+    isFailed: false,
   };
 
   setMessages((current) => [
@@ -104,7 +112,7 @@ async function sendMessage(text) {
   setIsLoading(true);
 
   try {
-    await streamChatMessage(text.trim(), {
+    await streamChatMessage(conversation, {
       signal: controller.signal,
 
       onDelta: (delta) => {
@@ -123,26 +131,24 @@ async function sendMessage(text) {
       },
     });
   } catch (error) {
-    if (controller.signal.aborted) {
-      setMessages((current) =>
-        current.map((message) =>
-          message.id === assistantId
-            ? {
-                ...message,
-                isStopped: true,
-              }
-            : message
-        )
-      );
-    } else {
+    if (!controller.signal.aborted) {
       console.error("Chat streaming error:", error);
 
       setMessages((current) => [
-        ...current.filter(
-          (message) =>
-            message.id !== assistantId ||
-            message.content.length > 0
-        ),
+        ...current
+          .filter(
+            (message) =>
+              message.id !== assistantId ||
+              message.content.length > 0
+          )
+          .map((message) =>
+            message.id === assistantId
+              ? {
+                  ...message,
+                  isFailed: true,
+                }
+              : message
+          ),
         {
           id: crypto.randomUUID(),
           role: "assistant",
@@ -170,6 +176,7 @@ async function sendMessage(text) {
     setIsLoading(false);
   }
 }
+
 function stopGeneration() {
   abortControllerRef.current?.abort();
 }

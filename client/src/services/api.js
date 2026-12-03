@@ -28,7 +28,7 @@ export async function sendChatMessage(message) {
   return response.json();
 }
 export async function streamChatMessage(
-  message,
+  messages,
   { onDelta, signal } = {}
 ) {
   const response = await fetch(
@@ -38,7 +38,7 @@ export async function streamChatMessage(
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ messages }),
       signal,
     }
   );
