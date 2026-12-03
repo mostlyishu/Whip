@@ -1,45 +1,54 @@
 const Groq = require("groq-sdk");
 
+const AI_CONFIG = require("../config/ai");
+
 const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
 });
 
-const MODEL = "openai/gpt-oss-20b";
+function buildMessages(input) {
+  const conversation =
+    typeof input === "string"
+      ? [
+          {
+            role: "user",
+            content: input,
+          },
+        ]
+      : input;
 
-const SYSTEM_PROMPT =
-  "You are Whip, a helpful, clear, and intelligent AI assistant.";
-
-function buildMessages(message) {
   return [
     {
       role: "system",
-      content: SYSTEM_PROMPT,
+      content: AI_CONFIG.systemPrompt,
     },
-    {
-      role: "user",
-      content: message,
-    },
+
+    ...conversation.map((message) => ({
+      role: message.role,
+      content: message.content,
+    })),
   ];
 }
 
-// Traditional response
-async function generateResponse(message) {
+async function generateResponse(input) {
   const completion =
     await groq.chat.completions.create({
-      model: MODEL,
-      messages: buildMessages(message),
+      model: AI_CONFIG.model,
+
+      messages: buildMessages(input),
     });
 
   return completion.choices[0].message.content;
 }
 
-// Streaming response
-async function generateStream(message, signal) {
+async function generateStream(input, signal) {
   const stream =
     await groq.chat.completions.create(
       {
-        model: MODEL,
-        messages: buildMessages(message),
+        model: AI_CONFIG.model,
+
+        messages: buildMessages(input),
+
         stream: true,
       },
       {
