@@ -1,0 +1,125 @@
+.route-placeholder {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  text-align: center;
+  background: var(--bg-primary);
+}
+
+.route-placeholder h1 {
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+.route-placeholder p {
+  color: var(--text-secondary);
+}
+
+.route-placeholder a {
+  color: var(--accent);
+  font-size: var(--text-sm);
+}
+
+.route-placeholder a:hover {
+  text-decoration: underline;
+}
+
+/* 404 page */
+
+.not-found-page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+  background: var(--bg-primary);
+}
+
+.not-found-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 440px;
+  text-align: center;
+  margin: auto;
+  animation: route-enter 300ms ease-out;
+}
+
+.not-found-brand {
+  color: var(--accent);
+  margin-bottom: var(--space-4);
+}
+
+.not-found-code {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.2em;
+}
+
+.not-found-content h1 {
+  font-size: clamp(30px, 5vw, 44px);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+}
+
+.not-found-content p {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: 1.8;
+}
+
+.not-found-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-3) var(--space-5);
+  margin-top: var(--space-4);
+  background: var(--accent);
+  color: var(--accent-text);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  transition:
+    background var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.not-found-button:hover {
+  background: var(--accent-hover);
+  transform: translateY(-2px);
+}
+
+.not-found-button:active {
+  transform: scale(0.98);
+}
+
+.not-found-footer {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  padding-top: var(--space-8);
+}
+
+@keyframes route-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
