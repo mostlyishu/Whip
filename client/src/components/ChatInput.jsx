@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 
 import "../styles/composer.css";
+import { AI_CONFIG } from "../config/ai";
 
 function ChatInput({
   onSendMessage,
@@ -18,6 +19,14 @@ function ChatInput({
   const [input, setInput] = useState("");
 
   const textareaRef = useRef(null);
+  const characterCount = input.length;
+
+  const isTooLong =
+  characterCount > AI_CONFIG.maxMessageLength;
+
+  const showCharacterCount =
+  characterCount >=
+  AI_CONFIG.maxMessageLength * 0.8;
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -35,7 +44,13 @@ function ChatInput({
   function handleSubmit(event) {
     event.preventDefault();
 
-    if (!input.trim() || isLoading) return;
+    if (
+      !input.trim() ||
+      isLoading ||
+      isTooLong
+    ) {
+      return;
+    }
 
     onSendMessage(input.trim());
 
@@ -48,7 +63,13 @@ function ChatInput({
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
 
-      if (!input.trim() || isLoading) return;
+      if (
+        !input.trim() ||
+        isLoading ||
+        isTooLong
+      ) {
+        return;
+      }
 
       onSendMessage(input.trim());
 
@@ -72,6 +93,23 @@ function ChatInput({
         aria-label="Message Whip"
         rows={1}
       />
+
+      {showCharacterCount && (
+        <div
+          className={`composer-character-count ${isTooLong ? "character-limit-exceeded" : ""
+            }`}
+          role="status"
+        >
+          {isTooLong && (
+            <span>Message is too long</span>
+          )}
+
+          <span>
+            {characterCount.toLocaleString()} /{" "}
+            {AI_CONFIG.maxMessageLength.toLocaleString()}
+          </span>
+        </div>
+      )}
 
       <div className="composer-toolbar">
         <div className="composer-tools">
@@ -124,7 +162,7 @@ function ChatInput({
           <button
             type="submit"
             className="send-button"
-            disabled={!input.trim()}
+            disabled={!input.trim() || isTooLong}
             aria-label="Send message"
             title="Send message"
           >

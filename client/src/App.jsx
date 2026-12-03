@@ -10,6 +10,7 @@ import {
 import useMediaQuery from "./hooks/useMediaQuery";
 import useKeyboardShortcuts from "./hooks/useKeyboardShortcuts";
 import { buildConversation } from "./utils/conversation";
+import { AI_CONFIG } from "./config/ai";
 
 function App() {
   const [messages, setMessages] = useState([]);
@@ -70,6 +71,7 @@ const [mobileSidebarOpen, setMobileSidebarOpen] =
 async function sendMessage(text) {
   if (
     !text.trim() ||
+    text.length > AI_CONFIG.maxMessageLength ||
     isLoading ||
     abortControllerRef.current
   ) {
