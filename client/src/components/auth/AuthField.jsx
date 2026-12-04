@@ -53,6 +53,7 @@ function AuthField({
           <button
             type="button"
             className="auth-password-toggle"
+            disabled={inputProps.disabled}
             onClick={() =>
               setPasswordVisible(
                 (current) => !current

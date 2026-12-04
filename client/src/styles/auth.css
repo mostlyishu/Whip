@@ -497,3 +497,42 @@
     animation: none;
   }
 }
+/* Authentication feedback */
+
+.auth-notice-error {
+  background: rgba(248, 113, 113, 0.06);
+  border-color: rgba(248, 113, 113, 0.25);
+  color: var(--color-error);
+}
+
+.auth-notice-error svg {
+  color: var(--color-error);
+}
+
+.auth-notice-success {
+  background: var(--accent-soft);
+  border-color: rgba(187, 242, 58, 0.25);
+  color: var(--accent);
+}
+
+.auth-notice-success svg {
+  color: var(--accent);
+}
+
+.auth-input-wrapper:has(input:disabled) {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.auth-input-wrapper input:disabled {
+  cursor: not-allowed;
+}
+
+.auth-submit-button[aria-busy="true"] {
+  opacity: 0.8;
+  cursor: wait;
+}
+
+.auth-notice {
+  animation: auth-enter 180ms ease-out;
+}

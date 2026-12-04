@@ -1,12 +1,22 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+} from "react-router-dom";
 
 import {
   Mail,
   LockKeyhole,
   UserRound,
   Info,
+  AlertCircle,
+  CheckCircle2,
 } from "lucide-react";
+import { signUp, signIn } from "../../services/auth";
+
+import {
+  getAuthErrorMessage,
+} from "../../utils/authErrors";
 
 import AuthField from "./AuthField";
 import AuthButton from "./AuthButton";
@@ -15,6 +25,7 @@ import GoogleButton from "./GoogleButton";
 
 function AuthForm({ mode = "login" }) {
   const isSignup = mode === "signup";
+  const navigate = useNavigate();
 
   const [form, setForm] = useState({
     displayName: "",
@@ -24,26 +35,29 @@ function AuthForm({ mode = "login" }) {
   });
 
   const [errors, setErrors] = useState({});
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(null);
 
-  function updateField(event) {
-    const { name, value } = event.target;
+const [isLoading, setIsLoading] = useState(false);
 
-    setForm((current) => ({
-      ...current,
-      [name]: value,
-    }));
+    function updateField(event) {
+        const { name, value } = event.target;
 
-    setErrors((current) => ({
-      ...current,
-      [name]: undefined,
-      ...(name === "password"
-        ? { confirmPassword: undefined }
-        : {}),
-    }));
+        setForm((current) => ({
+            ...current,
+            [name]: value,
+        }));
 
-    setNotice("");
-  }
+        setErrors((current) => ({
+            ...current,
+            [name]: undefined,
+
+            ...(name === "password"
+                ? { confirmPassword: undefined }
+                : {}),
+        }));
+
+        setNotice(null);
+    }
 
   function validateForm() {
     const nextErrors = {};
@@ -93,17 +107,58 @@ function AuthForm({ mode = "login" }) {
     return Object.keys(nextErrors).length === 0;
   }
 
-  function handleSubmit(event) {
-    event.preventDefault();
+async function handleSubmit(event) {
+  event.preventDefault();
 
-    setNotice("");
+  if (isLoading) return;
 
-    if (!validateForm()) return;
+  setNotice(null);
 
-    setNotice(
-      "Form validation passed. Account authentication will be connected in the next step."
-    );
+  if (!validateForm()) return;
+
+  setIsLoading(true);
+
+  try {
+    if (isSignup) {
+      const data = await signUp({
+        displayName: form.displayName,
+        email: form.email,
+        password: form.password,
+      });
+
+      if (data.session) {
+        navigate("/", { replace: true });
+        return;
+      }
+
+      setNotice({
+        type: "success",
+        message:
+          "If registration is available for this email, you'll receive a confirmation link. Check your inbox.",
+      });
+
+      setForm((current) => ({
+        ...current,
+        password: "",
+        confirmPassword: "",
+      }));
+    } else {
+      await signIn({
+        email: form.email,
+        password: form.password,
+      });
+
+      navigate("/", { replace: true });
+    }
+  } catch (error) {
+    setNotice({
+      type: "error",
+      message: getAuthErrorMessage(error),
+    });
+  } finally {
+    setIsLoading(false);
   }
+}
 
   return (
     <div className="auth-card">
@@ -146,6 +201,7 @@ function AuthForm({ mode = "login" }) {
             value={form.displayName}
             onChange={updateField}
             error={errors.displayName}
+            disabled={isLoading}
             required
           />
         )}
@@ -213,20 +269,25 @@ function AuthForm({ mode = "login" }) {
         )}
 
         {notice && (
-          <div
-            className="auth-notice"
-            role="status"
-          >
-            <Info size={18} />
-            <span>{notice}</span>
-          </div>
-        )}
+  <div
+    className={`auth-notice auth-notice-${notice.type}`}
+    role={notice.type === "error" ? "alert" : "status"}
+  >
+    {notice.type === "error" ? (
+      <AlertCircle size={18} />
+    ) : notice.type === "success" ? (
+      <CheckCircle2 size={18} />
+    ) : (
+      <Info size={18} />
+    )}
 
-        <AuthButton>
-          {isSignup
-            ? "Create account"
-            : "Sign in"}
-        </AuthButton>
+    <span>{notice.message}</span>
+  </div>
+)}
+
+              <AuthButton loading={isLoading}>
+                  {isSignup ? "Create account" : "Sign in"}
+              </AuthButton>
       </form>
 
       <p className="auth-switch">
