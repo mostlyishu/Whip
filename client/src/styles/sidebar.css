@@ -306,3 +306,28 @@
 .sidebar-collapsed .shortcuts-trigger {
   justify-content: center;
 }
+/* Account menu integration */
+
+.sidebar {
+  overflow: visible;
+  position: relative;
+  z-index: 30;
+}
+
+.sidebar-footer {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sidebar-collapsed .sidebar-footer {
+  width: 100%;
+}
+
+.sidebar-mobile {
+  position: fixed;
+  z-index: 50;
+}

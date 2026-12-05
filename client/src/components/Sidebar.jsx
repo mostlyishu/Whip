@@ -8,7 +8,6 @@ import {
   MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
-  Settings,
   Keyboard,
   X,
 } from "lucide-react";
@@ -18,6 +17,7 @@ import BrandMark from "./ui/BrandMark";
 import { useRef } from "react";
 import useFocusTrap from "../hooks/useFocusTrap";
 import { modifierKey } from "../config/shortcuts";
+import AccountMenu from "./account/AccountMenu";
 
 const navigationItems = [
   { label: "Search chats", icon: Search },
@@ -152,27 +152,7 @@ function Sidebar({
 </button>
 
       <div className="sidebar-footer">
-        <div className="workspace-avatar">
-          W
-        </div>
-
-        {!collapsed && (
-          <>
-            <div className="workspace-info">
-              <span>My workspace</span>
-              <small>Personal</small>
-            </div>
-
-            <button
-              className="icon-button"
-              aria-label="Settings"
-              title="Settings coming soon"
-              disabled
-            >
-              <Settings size={18} />
-            </button>
-          </>
-        )}
+        <AccountMenu collapsed={collapsed} />
       </div>
     </aside>
   );

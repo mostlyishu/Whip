@@ -1,29 +1,45 @@
-import { Routes, Route } from "react-router-dom";
+import {
+  Routes,
+  Route,
+} from "react-router-dom";
 
 import ChatPage from "../pages/ChatPage";
 import LoginPage from "../pages/LoginPage";
 import SignupPage from "../pages/SignupPage";
 import NotFoundPage from "../pages/NotFoundPage";
 
+import ProtectedRoute from "./ProtectedRoute";
+import PublicRoute from "./PublicRoute";
+
 import "../styles/routes.css";
 
 function AppRoutes() {
   return (
     <Routes>
-      <Route
-        path="/"
-        element={<ChatPage />}
-      />
+      {/* Protected routes */}
 
-      <Route
-        path="/login"
-        element={<LoginPage />}
-      />
+      <Route element={<ProtectedRoute />}>
+        <Route
+          path="/"
+          element={<ChatPage />}
+        />
+      </Route>
 
-      <Route
-        path="/signup"
-        element={<SignupPage />}
-      />
+      {/* Public authentication routes */}
+
+      <Route element={<PublicRoute />}>
+        <Route
+          path="/login"
+          element={<LoginPage />}
+        />
+
+        <Route
+          path="/signup"
+          element={<SignupPage />}
+        />
+      </Route>
+
+      {/* Fallback route */}
 
       <Route
         path="*"
