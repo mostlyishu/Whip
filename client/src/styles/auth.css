@@ -597,3 +597,28 @@
     animation: none;
   }
 }
+/* OAuth authentication */
+
+.auth-google-button[aria-busy="true"] {
+  cursor: wait;
+  opacity: 0.8;
+}
+
+.auth-callback-error {
+  gap: var(--space-6);
+}
+
+.auth-callback-icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: 1px solid rgba(248, 113, 113, 0.25);
+  border-radius: var(--radius-lg);
+  background: rgba(248, 113, 113, 0.08);
+  color: var(--color-error);
+}
+
+.auth-callback-error .auth-card-header p {
+  line-height: 1.8;
+}

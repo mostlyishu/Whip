@@ -1,8 +1,6 @@
+
 import { useState } from "react";
-import {
-  Link,
-  useNavigate,
-} from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import {
   Mail,
@@ -12,11 +10,14 @@ import {
   AlertCircle,
   CheckCircle2,
 } from "lucide-react";
-import { signUp, signIn } from "../../services/auth";
 
 import {
-  getAuthErrorMessage,
-} from "../../utils/authErrors";
+  signUp,
+  signIn,
+  signInWithGoogle,
+} from "../../services/auth";
+
+import { getAuthErrorMessage } from "../../utils/authErrors";
 
 import AuthField from "./AuthField";
 import AuthButton from "./AuthButton";
@@ -37,27 +38,31 @@ function AuthForm({ mode = "login" }) {
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState(null);
 
-const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] =
+    useState(false);
 
-    function updateField(event) {
-        const { name, value } = event.target;
+  const isBusy = isLoading || isGoogleLoading;
 
-        setForm((current) => ({
-            ...current,
-            [name]: value,
-        }));
+  function updateField(event) {
+    const { name, value } = event.target;
 
-        setErrors((current) => ({
-            ...current,
-            [name]: undefined,
+    setForm((current) => ({
+      ...current,
+      [name]: value,
+    }));
 
-            ...(name === "password"
-                ? { confirmPassword: undefined }
-                : {}),
-        }));
+    setErrors((current) => ({
+      ...current,
+      [name]: undefined,
 
-        setNotice(null);
-    }
+      ...(name === "password"
+        ? { confirmPassword: undefined }
+        : {}),
+    }));
+
+    setNotice(null);
+  }
 
   function validateForm() {
     const nextErrors = {};
@@ -66,9 +71,7 @@ const [isLoading, setIsLoading] = useState(false);
       if (!form.displayName.trim()) {
         nextErrors.displayName =
           "Please enter your name.";
-      } else if (
-        form.displayName.trim().length > 100
-      ) {
+      } else if (form.displayName.trim().length > 100) {
         nextErrors.displayName =
           "Name must not exceed 100 characters.";
       }
@@ -79,19 +82,13 @@ const [isLoading, setIsLoading] = useState(false);
         form.email.trim()
       )
     ) {
-      nextErrors.email =
-        "Enter a valid email address.";
+      nextErrors.email = "Enter a valid email address.";
     }
 
     if (!form.password) {
-      nextErrors.password =
-        "Please enter your password.";
-    } else if (
-      isSignup &&
-      form.password.length < 8
-    ) {
-      nextErrors.password =
-        "Use at least 8 characters.";
+      nextErrors.password = "Please enter your password.";
+    } else if (isSignup && form.password.length < 8) {
+      nextErrors.password = "Use at least 8 characters.";
     }
 
     if (
@@ -107,66 +104,82 @@ const [isLoading, setIsLoading] = useState(false);
     return Object.keys(nextErrors).length === 0;
   }
 
-async function handleSubmit(event) {
-  event.preventDefault();
+  async function handleSubmit(event) {
+    event.preventDefault();
 
-  if (isLoading) return;
+    if (isBusy) return;
 
-  setNotice(null);
+    setNotice(null);
 
-  if (!validateForm()) return;
+    if (!validateForm()) return;
 
-  setIsLoading(true);
+    setIsLoading(true);
 
-  try {
-    if (isSignup) {
-      const data = await signUp({
-        displayName: form.displayName,
-        email: form.email,
-        password: form.password,
-      });
+    try {
+      if (isSignup) {
+        const data = await signUp({
+          displayName: form.displayName,
+          email: form.email,
+          password: form.password,
+        });
 
-      if (data.session) {
+        if (data.session) {
+          navigate("/", { replace: true });
+          return;
+        }
+
+        setNotice({
+          type: "success",
+          message:
+            "If registration is available for this email, you'll receive a confirmation link. Check your inbox.",
+        });
+
+        setForm((current) => ({
+          ...current,
+          password: "",
+          confirmPassword: "",
+        }));
+      } else {
+        await signIn({
+          email: form.email,
+          password: form.password,
+        });
+
         navigate("/", { replace: true });
-        return;
       }
-
+    } catch (error) {
       setNotice({
-        type: "success",
-        message:
-          "If registration is available for this email, you'll receive a confirmation link. Check your inbox.",
+        type: "error",
+        message: getAuthErrorMessage(error),
       });
-
-      setForm((current) => ({
-        ...current,
-        password: "",
-        confirmPassword: "",
-      }));
-    } else {
-      await signIn({
-        email: form.email,
-        password: form.password,
-      });
-
-      navigate("/", { replace: true });
+    } finally {
+      setIsLoading(false);
     }
-  } catch (error) {
-    setNotice({
-      type: "error",
-      message: getAuthErrorMessage(error),
-    });
-  } finally {
-    setIsLoading(false);
   }
-}
+
+  async function handleGoogleSignIn() {
+    if (isBusy) return;
+
+    setNotice(null);
+    setIsGoogleLoading(true);
+
+    try {
+      await signInWithGoogle();
+    } catch (error) {
+      setNotice({
+        type: "error",
+        message: getAuthErrorMessage(error),
+      });
+
+      setIsGoogleLoading(false);
+    }
+  }
 
   return (
     <div className="auth-card">
       <header className="auth-card-header">
         <span className="auth-card-eyebrow">
-          {isSignup
-            ? "GET STARTED"
-            : "YOUR WORKSPACE"}
+          {isSignup ? "GET STARTED" : "YOUR WORKSPACE"}
         </span>
 
         <h2>
@@ -182,7 +195,11 @@ async function handleSubmit(event) {
         </p>
       </header>
 
-      <GoogleButton disabled />
+      <GoogleButton
+        onClick={handleGoogleSignIn}
+        loading={isGoogleLoading}
+        disabled={isBusy}
+      />
 
       <AuthDivider />
 
@@ -190,6 +207,7 @@ async function handleSubmit(event) {
         className="auth-form"
         onSubmit={handleSubmit}
         noValidate
+        aria-busy={isBusy}
       >
         {isSignup && (
           <AuthField
@@ -201,7 +219,7 @@ async function handleSubmit(event) {
             value={form.displayName}
             onChange={updateField}
             error={errors.displayName}
-            disabled={isLoading}
+            disabled={isBusy}
             required
           />
         )}
@@ -216,6 +234,7 @@ async function handleSubmit(event) {
           value={form.email}
           onChange={updateField}
           error={errors.email}
+          disabled={isBusy}
           required
         />
 
@@ -237,6 +256,7 @@ async function handleSubmit(event) {
           value={form.password}
           onChange={updateField}
           error={errors.password}
+          disabled={isBusy}
           required
         />
 
@@ -251,6 +271,7 @@ async function handleSubmit(event) {
             value={form.confirmPassword}
             onChange={updateField}
             error={errors.confirmPassword}
+            disabled={isBusy}
             required
           />
         )}
@@ -269,25 +290,32 @@ async function handleSubmit(event) {
         )}
 
         {notice && (
-  <div
-    className={`auth-notice auth-notice-${notice.type}`}
-    role={notice.type === "error" ? "alert" : "status"}
-  >
-    {notice.type === "error" ? (
-      <AlertCircle size={18} />
-    ) : notice.type === "success" ? (
-      <CheckCircle2 size={18} />
-    ) : (
-      <Info size={18} />
-    )}
+          <div
+            className={`auth-notice auth-notice-${notice.type}`}
+            role={
+              notice.type === "error"
+                ? "alert"
+                : "status"
+            }
+          >
+            {notice.type === "error" ? (
+              <AlertCircle size={18} />
+            ) : notice.type === "success" ? (
+              <CheckCircle2 size={18} />
+            ) : (
+              <Info size={18} />
+            )}
 
-    <span>{notice.message}</span>
-  </div>
-)}
+            <span>{notice.message}</span>
+          </div>
+        )}
 
-              <AuthButton loading={isLoading}>
-                  {isSignup ? "Create account" : "Sign in"}
-              </AuthButton>
+        <AuthButton
+          loading={isLoading}
+          disabled={isGoogleLoading}
+        >
+          {isSignup ? "Create account" : "Sign in"}
+        </AuthButton>
       </form>
 
       <p className="auth-switch">
@@ -295,12 +323,8 @@ async function handleSubmit(event) {
           ? "Already have an account?"
           : "New to Whip?"}
 
-        <Link
-          to={isSignup ? "/login" : "/signup"}
-        >
-          {isSignup
-            ? "Sign in"
-            : "Create an account"}
+        <Link to={isSignup ? "/login" : "/signup"}>
+          {isSignup ? "Sign in" : "Create an account"}
         </Link>
       </p>
     </div>

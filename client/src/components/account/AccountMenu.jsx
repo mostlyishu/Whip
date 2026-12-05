@@ -34,10 +34,22 @@ function AccountMenu({ collapsed = false }) {
 
   const email = user?.email || "";
 
-  const displayName =
-    user?.user_metadata?.display_name?.trim() ||
-    email.split("@")[0] ||
-    "Whip user";
+  const metadata = user?.user_metadata ?? {};
+
+const displayName =
+  [
+    metadata.display_name,
+    metadata.full_name,
+    metadata.name,
+  ]
+    .find(
+      (value) =>
+        typeof value === "string" &&
+        value.trim().length > 0
+    )
+    ?.trim() ||
+  email.split("@")[0] ||
+  "Whip user";
 
   const initials = displayName
     .split(/\s+/)

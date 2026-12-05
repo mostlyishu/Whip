@@ -7,6 +7,7 @@ import ChatPage from "../pages/ChatPage";
 import LoginPage from "../pages/LoginPage";
 import SignupPage from "../pages/SignupPage";
 import NotFoundPage from "../pages/NotFoundPage";
+import AuthCallbackPage from "../pages/AuthCallbackPage";
 
 import ProtectedRoute from "./ProtectedRoute";
 import PublicRoute from "./PublicRoute";
@@ -38,6 +39,11 @@ function AppRoutes() {
           element={<SignupPage />}
         />
       </Route>
+
+          <Route
+              path="/auth/callback"
+              element={<AuthCallbackPage />}
+          />
 
       {/* Fallback route */}
 
