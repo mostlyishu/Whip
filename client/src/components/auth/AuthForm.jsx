@@ -1,6 +1,10 @@
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
 
 import {
   Mail,
@@ -27,6 +31,7 @@ import GoogleButton from "./GoogleButton";
 function AuthForm({ mode = "login" }) {
   const isSignup = mode === "signup";
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [form, setForm] = useState({
     displayName: "",
@@ -36,8 +41,15 @@ function AuthForm({ mode = "login" }) {
   });
 
   const [errors, setErrors] = useState({});
-  const [notice, setNotice] = useState(null);
-
+  const [notice, setNotice] = useState(() =>
+    location.state?.passwordReset
+      ? {
+        type: "success",
+        message:
+          "Password updated successfully. Sign in with your new password.",
+      }
+      : null
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] =
     useState(false);
@@ -147,14 +159,15 @@ function AuthForm({ mode = "login" }) {
 
         navigate("/", { replace: true });
       }
-    } catch (error) {
-      setNotice({
-        type: "error",
-        message: getAuthErrorMessage(error),
-      });
-    } finally {
-      setIsLoading(false);
-    }
+   } catch (error) {
+  setNotice({
+    type: "error",
+    message: getAuthErrorMessage(error),
+    code: error?.code,
+  });
+} finally {
+  setIsLoading(false);
+}
   }
 
   async function handleGoogleSignIn() {
@@ -278,14 +291,12 @@ function AuthForm({ mode = "login" }) {
 
         {!isSignup && (
           <div className="auth-form-options">
-            <button
-              type="button"
+            <Link
+              to="/forgot-password"
               className="auth-text-button"
-              disabled
-              title="Password recovery coming soon"
             >
               Forgot password?
-            </button>
+            </Link>
           </div>
         )}
 
@@ -309,6 +320,22 @@ function AuthForm({ mode = "login" }) {
             <span>{notice.message}</span>
           </div>
         )}
+        {isSignup && notice?.type === "success" && (
+          <Link
+            to="/verify-email"
+            className="auth-back-link"
+          >
+            Didn't receive the email? Resend verification
+          </Link>
+        )}
+        {!isSignup && notice?.code === "email_not_confirmed" && (
+  <Link
+    to="/verify-email"
+    className="auth-back-link"
+  >
+    Resend verification email
+  </Link>
+)}
 
         <AuthButton
           loading={isLoading}

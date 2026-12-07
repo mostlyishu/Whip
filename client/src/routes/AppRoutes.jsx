@@ -9,6 +9,10 @@ import SignupPage from "../pages/SignupPage";
 import NotFoundPage from "../pages/NotFoundPage";
 import AuthCallbackPage from "../pages/AuthCallbackPage";
 
+import ForgotPasswordPage from "../pages/ForgotPasswordPage";
+import ResetPasswordPage from "../pages/ResetPasswordPage";
+import VerifyEmailPage from "../pages/VerifyEmailPage";
+
 import ProtectedRoute from "./ProtectedRoute";
 import PublicRoute from "./PublicRoute";
 
@@ -17,40 +21,37 @@ import "../styles/routes.css";
 function AppRoutes() {
   return (
     <Routes>
-      {/* Protected routes */}
-
       <Route element={<ProtectedRoute />}>
-        <Route
-          path="/"
-          element={<ChatPage />}
-        />
+        <Route path="/" element={<ChatPage />} />
       </Route>
-
-      {/* Public authentication routes */}
 
       <Route element={<PublicRoute />}>
-        <Route
-          path="/login"
-          element={<LoginPage />}
-        />
+        <Route path="/login" element={<LoginPage />} />
+
+        <Route path="/signup" element={<SignupPage />} />
 
         <Route
-          path="/signup"
-          element={<SignupPage />}
+          path="/forgot-password"
+          element={<ForgotPasswordPage />}
         />
       </Route>
 
-          <Route
-              path="/auth/callback"
-              element={<AuthCallbackPage />}
-          />
-
-      {/* Fallback route */}
+      <Route
+        path="/reset-password"
+        element={<ResetPasswordPage />}
+      />
 
       <Route
-        path="*"
-        element={<NotFoundPage />}
+        path="/verify-email"
+        element={<VerifyEmailPage />}
       />
+
+      <Route
+        path="/auth/callback"
+        element={<AuthCallbackPage />}
+      />
+
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

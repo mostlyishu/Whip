@@ -1,3 +1,4 @@
+
 import {
   useState,
   useEffect,
@@ -12,23 +13,67 @@ import {
   signOut as authSignOut,
 } from "../services/auth";
 
+const RECOVERY_KEY = "whip-recovery-user";
+
+function readRecoveryUser() {
+  try {
+    return sessionStorage.getItem(RECOVERY_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function storeRecoveryUser(userId) {
+  try {
+    if (userId) {
+      sessionStorage.setItem(RECOVERY_KEY, userId);
+    } else {
+      sessionStorage.removeItem(RECOVERY_KEY);
+    }
+  } catch {
+    // Recovery state remains available in memory.
+  }
+}
+
 function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const [isLoading, setIsLoading] =
-    useState(true);
+  const [recoveryUserId, setRecoveryUserId] =
+    useState(readRecoveryUser);
 
   useEffect(() => {
+    let active = true;
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(
-      (_event, nextSession) => {
+      (event, nextSession) => {
+        if (!active) return;
+
         setSession(nextSession);
+
+        if (
+          event === "PASSWORD_RECOVERY" &&
+          nextSession?.user?.id
+        ) {
+          const userId = nextSession.user.id;
+
+          storeRecoveryUser(userId);
+          setRecoveryUserId(userId);
+        }
+
+        if (event === "SIGNED_OUT") {
+          storeRecoveryUser(null);
+          setRecoveryUserId(null);
+        }
+
         setIsLoading(false);
       }
     );
 
     return () => {
+      active = false;
       subscription.unsubscribe();
     };
   }, []);
@@ -39,9 +84,15 @@ function AuthProvider({ children }) {
       user: session?.user ?? null,
       isAuthenticated: Boolean(session),
       isLoading,
+
+      isPasswordRecovery: Boolean(
+        session?.user?.id &&
+        session.user.id === recoveryUserId
+      ),
+
       signOut: authSignOut,
     }),
-    [session, isLoading]
+    [session, isLoading, recoveryUserId]
   );
 
   return (

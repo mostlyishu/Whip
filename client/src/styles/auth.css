@@ -622,3 +622,57 @@
 .auth-callback-error .auth-card-header p {
   line-height: 1.8;
 }
+/* Account recovery and verification */
+
+.auth-feature-icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid rgba(187, 242, 58, 0.18);
+  border-radius: var(--radius-lg);
+}
+
+.auth-back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: center;
+
+  transition:
+    color var(--transition-fast);
+}
+
+.auth-back-link:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+.auth-back-link svg {
+  flex-shrink: 0;
+}
+
+.auth-text-button:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+.auth-card-header p {
+  line-height: 1.7;
+}
+
+.auth-feature-icon {
+  animation: auth-enter 350ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-feature-icon {
+    animation: none;
+  }
+}

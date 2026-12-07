@@ -22,6 +22,20 @@ const AUTH_ERRORS = {
 
   email_address_invalid:
     "Please enter a valid email address.",
+    same_password:
+  "Choose a password different from your current password.",
+
+otp_expired:
+  "This link has expired. Please request a new one.",
+
+session_not_found:
+  "Your session has expired. Please sign in again.",
+
+validation_failed:
+  "Please check your details and try again.",
+
+reauthentication_needed:
+  "Please authenticate again before changing your password.",
 };
 
 export function getAuthErrorMessage(error) {

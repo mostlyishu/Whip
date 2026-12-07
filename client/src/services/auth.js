@@ -14,7 +14,8 @@ export async function signUp({
         display_name: displayName.trim(),
       },
 
-      emailRedirectTo: `${window.location.origin}/login`,
+      emailRedirectTo:
+  `${window.location.origin}/verify-email`,
     },
   });
 
@@ -77,4 +78,47 @@ export async function signInWithGoogle() {
   }
 
   return data;
+}
+export async function requestPasswordReset(email) {
+  const { error } =
+    await supabase.auth.resetPasswordForEmail(
+      email.trim(),
+      {
+        redirectTo:
+          `${window.location.origin}/reset-password`,
+      }
+    );
+
+  if (error) {
+    throw error;
+  }
+}
+
+export async function updatePassword(password) {
+  const { data, error } =
+    await supabase.auth.updateUser({
+      password,
+    });
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
+export async function resendVerification(email) {
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: email.trim(),
+
+    options: {
+      emailRedirectTo:
+        `${window.location.origin}/verify-email`,
+    },
+  });
+
+  if (error) {
+    throw error;
+  }
 }
