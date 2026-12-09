@@ -1,7 +1,9 @@
 require("dotenv").config();
 
+
 const express = require("express");
 const cors = require("cors");
+const requireAuth = require("./middleware/requireAuth");
 const validateMessages = require(
   "./utils/validateMessages"
 );
@@ -12,7 +14,26 @@ const {
 } = require("./services/ai");
 const app = express();
 
-app.use(cors());
+app.use(
+  cors({
+    origin:
+      process.env.CLIENT_URL ||
+      "http://localhost:5173",
+
+    methods: [
+      "GET",
+      "POST",
+      "PATCH",
+      "DELETE",
+      "OPTIONS",
+    ],
+
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+    ],
+  })
+);
 app.use(express.json({ limit: "512kb" }));
 
 app.get("/api/health", (req, res) => {
@@ -22,7 +43,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-app.post("/api/chat", async (req, res) => {
+app.post("/api/chat", requireAuth, async (req, res) => {
   try {
     const { message } = req.body;
 
@@ -48,7 +69,10 @@ app.post("/api/chat", async (req, res) => {
     });
   }
 });
-app.post("/api/chat/stream", async (req, res) => {
+app.post(
+  "/api/chat/stream",
+  requireAuth,
+  async (req, res) => {
   const { message, messages } = req.body || {};
 
   const conversation =
@@ -165,7 +189,12 @@ app.post("/api/chat/stream", async (req, res) => {
 });
 
 const PORT = 5001;
-
+app.get("/api/auth/me", requireAuth, (req, res) => {
+  res.json({
+    success: true,
+    user: req.user,
+  });
+});
 app.listen(PORT, () => {
   console.log(`Whip server running on http://localhost:${PORT}`);
 });
