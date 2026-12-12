@@ -1,6 +1,9 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+} from "react-router-dom";
 
 import {
   MailCheck,
@@ -21,6 +24,22 @@ import { resendVerification } from "../services/auth";
 import { getAuthErrorMessage } from "../utils/authErrors";
 
 function VerifyEmailPage() {
+    const [hasLinkError] = useState(() => {
+        const search = new URLSearchParams(
+            window.location.search
+        );
+
+        const hash = new URLSearchParams(
+            window.location.hash.slice(1)
+        );
+
+        return Boolean(
+            search.has("error") ||
+            search.has("error_code") ||
+            hash.has("error") ||
+            hash.has("error_code")
+        );
+    });
   const {
     user,
     isLoading: isAuthLoading,
@@ -65,13 +84,22 @@ function VerifyEmailPage() {
     }
   }
 
-  if (isAuthLoading) {
-    return <AuthLoading />;
-  }
+  if (isPasswordRecovery) {
+  return <Navigate to="/reset-password" replace />;
+}
 
   const verified = Boolean(
-    user?.email_confirmed_at && !isPasswordRecovery
-  );
+  user?.email_confirmed_at &&
+  !isPasswordRecovery &&
+  !hasLinkError
+);
+if (isAuthLoading) {
+  return <AuthLoading />;
+}
+
+if (isPasswordRecovery) {
+  return <Navigate to="/reset-password" replace />;
+}
 
   return (
     <AuthLayout>
@@ -85,17 +113,21 @@ function VerifyEmailPage() {
             EMAIL VERIFICATION
           </span>
 
-          <h2>
-            {verified
-              ? "You're verified."
-              : "Check your inbox."}
-          </h2>
+                  <h2>
+                      {hasLinkError
+                          ? "Verification link unavailable."
+                          : verified
+                              ? "You're verified."
+                              : "Check your inbox."}
+                  </h2>
 
-          <p>
-            {verified
-              ? "Your email is verified. Your Whip workspace is ready."
-              : "Verify your email to activate your account. Need another confirmation link?"}
-          </p>
+                  <p>
+                      {hasLinkError
+                          ? "This verification link may be invalid, expired or already used. Request a new confirmation email."
+                          : verified
+                              ? "Your email is verified. Your Whip workspace is ready."
+                              : "Verify your email to activate your account. Need another confirmation link?"}
+                  </p>
         </header>
 
         {verified ? (

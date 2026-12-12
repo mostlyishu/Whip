@@ -11,7 +11,8 @@ import useMediaQuery from "../hooks/useMediaQuery";
 import useKeyboardShortcuts from "../hooks/useKeyboardShortcuts";
 import { buildConversation } from "../utils/conversation";
 import { AI_CONFIG } from "../config/ai";
-import { supabase } from "../lib/supabase";
+import { getApiErrorMessage } from "../utils/apiErrors";
+
 
 function ChatPage() {
   const [messages, setMessages] = useState([]);
@@ -43,28 +44,6 @@ const [mobileSidebarOpen, setMobileSidebarOpen] =
   };
 }, []);
    
-useEffect(() => {
-  async function testSupabase() {
-    const { data, error } =
-      await supabase.auth.getSession();
-
-    if (error) {
-      console.error(
-        "Supabase session error:",
-        error.message
-      );
-
-      return;
-    }
-
-    console.log(
-      "Supabase client initialized.",
-      data.session ? "Signed in" : "Guest"
-    );
-  }
-
-  testSupabase();
-}, []);
 
   useEffect(() => {
   try {
@@ -158,7 +137,11 @@ async function sendMessage(text) {
     });
   } catch (error) {
     if (!controller.signal.aborted) {
-      console.error("Chat streaming error:", error);
+      console.error(
+        "Chat streaming error:",
+        error.name,
+        error.code || "UNKNOWN_ERROR"
+      );
 
       setMessages((current) => [
         ...current
@@ -179,8 +162,7 @@ async function sendMessage(text) {
           id: crypto.randomUUID(),
           role: "assistant",
           type: "error",
-          content:
-            "Whip couldn't complete the response. Please try again.",
+           content: getApiErrorMessage(error),
         },
       ]);
     }

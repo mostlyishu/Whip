@@ -1,5 +1,6 @@
 
 import { supabase } from "../lib/supabase";
+import { ApiError } from "../utils/apiErrors";
 
 const API_URL =
   import.meta.env.VITE_API_URL ||
@@ -9,9 +10,26 @@ async function getAuthHeaders() {
   const { data, error } =
     await supabase.auth.getSession();
 
+  if (
+    error &&
+    (
+      error.name === "AuthRetryableFetchError" ||
+      error.status >= 500 ||
+      error.status === 429
+    )
+  ) {
+    throw new ApiError(
+      "Authentication service unavailable.",
+      503,
+      "AUTH_UNAVAILABLE"
+    );
+  }
+
   if (error || !data.session?.access_token) {
-    throw new Error(
-      "Please sign in to continue."
+    throw new ApiError(
+      "Authentication required.",
+      401,
+      "AUTH_REQUIRED"
     );
   }
 
@@ -23,25 +41,41 @@ async function getAuthHeaders() {
 }
 
 async function handleResponseError(response) {
-  if (response.status === 401) {
-    throw new Error(
-      "Your session is invalid or expired. Please sign in again."
-    );
-  }
+  const errors = {
+    400: "INVALID_REQUEST",
+    401: "SESSION_EXPIRED",
+    403: "FORBIDDEN",
+    429: "RATE_LIMITED",
+    503: "AUTH_UNAVAILABLE",
+  };
 
-  if (response.status === 503) {
-    throw new Error(
-      "The authentication service is temporarily unavailable."
-    );
-  }
-
-  throw new Error(
-    `Request failed: ${response.status}`
+  throw new ApiError(
+    `Request failed: ${response.status}`,
+    response.status,
+    errors[response.status] || "SERVER_ERROR"
   );
+}
+async function apiFetch(url, options = {}) {
+  try {
+    return await fetch(url, options);
+  } catch (error) {
+    if (
+      error.name === "AbortError" ||
+      options.signal?.aborted
+    ) {
+      throw error;
+    }
+
+    throw new ApiError(
+      "Unable to reach the server.",
+      0,
+      "NETWORK_ERROR"
+    );
+  }
 }
 
 export async function checkServer() {
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_URL}/api/health`
   );
 
@@ -55,7 +89,7 @@ export async function checkServer() {
 export async function getCurrentUser() {
   const headers = await getAuthHeaders();
 
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_URL}/api/auth/me`,
     { headers }
   );
@@ -70,7 +104,7 @@ export async function getCurrentUser() {
 export async function sendChatMessage(message) {
   const headers = await getAuthHeaders();
 
-  const response = await fetch(
+  const response =await apiFetch(
     `${API_URL}/api/chat`,
     {
       method: "POST",
@@ -92,7 +126,7 @@ export async function streamChatMessage(
 ) {
   const headers = await getAuthHeaders();
 
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_URL}/api/chat/stream`,
     {
       method: "POST",

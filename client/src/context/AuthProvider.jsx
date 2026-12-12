@@ -44,6 +44,14 @@ function AuthProvider({ children }) {
 
   useEffect(() => {
     let active = true;
+    let currentRecoveryUser = readRecoveryUser();
+
+    function updateRecovery(userId) {
+      currentRecoveryUser = userId;
+
+      storeRecoveryUser(userId);
+      setRecoveryUserId(userId);
+    }
 
     const {
       data: { subscription },
@@ -51,23 +59,26 @@ function AuthProvider({ children }) {
       (event, nextSession) => {
         if (!active) return;
 
-        setSession(nextSession);
+        const nextUserId =
+          nextSession?.user?.id ?? null;
 
         if (
           event === "PASSWORD_RECOVERY" &&
-          nextSession?.user?.id
+          nextUserId
         ) {
-          const userId = nextSession.user.id;
-
-          storeRecoveryUser(userId);
-          setRecoveryUserId(userId);
+          updateRecovery(nextUserId);
+        } else if (
+          event === "SIGNED_OUT" ||
+          !nextUserId ||
+          (
+            currentRecoveryUser &&
+            currentRecoveryUser !== nextUserId
+          )
+        ) {
+          updateRecovery(null);
         }
 
-        if (event === "SIGNED_OUT") {
-          storeRecoveryUser(null);
-          setRecoveryUserId(null);
-        }
-
+        setSession(nextSession);
         setIsLoading(false);
       }
     );
@@ -81,8 +92,11 @@ function AuthProvider({ children }) {
   const value = useMemo(
     () => ({
       session,
+
       user: session?.user ?? null,
+
       isAuthenticated: Boolean(session),
+
       isLoading,
 
       isPasswordRecovery: Boolean(
