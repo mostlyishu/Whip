@@ -1,3 +1,4 @@
+
 import {
   Navigate,
   Outlet,
@@ -5,10 +6,12 @@ import {
 } from "react-router-dom";
 
 import useAuth from "../hooks/useAuth";
+
 import AuthLoading from "../components/auth/AuthLoading";
 
 function ProtectedRoute() {
   const {
+    user,
     isAuthenticated,
     isLoading,
     isPasswordRecovery,
@@ -22,11 +25,14 @@ function ProtectedRoute() {
 
   if (isPasswordRecovery) {
     return (
-      <Navigate to="/reset-password" replace />
+      <Navigate
+        to="/reset-password"
+        replace
+      />
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !user?.id) {
     return (
       <Navigate
         to="/login"
@@ -36,7 +42,7 @@ function ProtectedRoute() {
     );
   }
 
-  return <Outlet />;
+  return <Outlet key={user.id} />;
 }
 
 export default ProtectedRoute;

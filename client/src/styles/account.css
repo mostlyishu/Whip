@@ -171,3 +171,41 @@
     transform: translateY(0) scale(1);
   }
 }
+.account-trigger:focus-visible,
+.account-menu-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.account-popover {
+  animation: account-popover-enter 160ms ease-out;
+  transform-origin: bottom left;
+}
+
+.account-menu-item[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.account-popover-header strong,
+.account-popover-header span {
+  overflow-wrap: anywhere;
+}
+
+@keyframes account-popover-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-popover {
+    animation: none;
+  }
+}
