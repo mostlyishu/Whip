@@ -61,11 +61,13 @@ function createRequireAuth(authClient) {
     }
 
     req.user = {
-      id: data.user.id,
-      email: data.user.email,
-    };
+  id: data.user.id,
+  email: data.user.email,
+};
 
-    next();
+req.accessToken = token;
+
+next();
   };
 }
 

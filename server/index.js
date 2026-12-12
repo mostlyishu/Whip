@@ -7,6 +7,9 @@ const requireAuth = require("./middleware/requireAuth");
 const validateMessages = require(
   "./utils/validateMessages"
 );
+const conversationRoutes = require(
+  "./routes/conversationRoutes"
+);
 
 const {
   generateResponse,
@@ -35,6 +38,11 @@ app.use(
   })
 );
 app.use(express.json({ limit: "512kb" }));
+
+app.use(
+  "/api/conversations",
+  conversationRoutes
+);
 
 app.get("/api/health", (req, res) => {
   res.json({
