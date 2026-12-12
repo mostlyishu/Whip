@@ -43,32 +43,47 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+
 app.post("/api/chat", requireAuth, async (req, res) => {
   try {
-    const { message } = req.body;
+    const { message } = req.body || {};
 
-    if (!message || !message.trim()) {
+    const conversation = [
+      {
+        role: "user",
+        content: message,
+      },
+    ];
+
+    const validationError =
+      validateMessages(conversation);
+
+    if (validationError) {
       return res.status(400).json({
         success: false,
-        message: "Message is required",
+        message: validationError,
       });
     }
 
-    const response = await generateResponse(message);
+    const response = await generateResponse(
+      conversation
+    );
 
     res.json({
       success: true,
       response,
     });
   } catch (error) {
-    console.error("AI error:", error);
+    console.error("AI generation error:", error.name);
 
     res.status(500).json({
       success: false,
-      message: "Something went wrong while generating the response.",
+      message:
+        "Something went wrong while generating the response.",
     });
   }
 });
+
 app.post(
   "/api/chat/stream",
   requireAuth,
@@ -188,7 +203,7 @@ app.post(
   }
 });
 
-const PORT = 5001;
+const PORT = process.env.PORT || 5001;
 app.get("/api/auth/me", requireAuth, (req, res) => {
   res.json({
     success: true,
