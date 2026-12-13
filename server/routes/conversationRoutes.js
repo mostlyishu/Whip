@@ -4,6 +4,9 @@ const express = require("express");
 const requireAuth = require(
   "../middleware/requireAuth"
 );
+const messageController = require(
+  "../controllers/messageController"
+);
 
 const controller = require(
   "../controllers/conversationController"
@@ -36,6 +39,10 @@ router.patch(
 router.delete(
   "/:id",
   controller.deleteConversation
+);
+router.get(
+  "/:id/messages",
+  messageController.listMessages
 );
 
 module.exports = router;
