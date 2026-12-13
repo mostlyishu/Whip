@@ -13,6 +13,7 @@ const MESSAGE_FIELDS = [
   "created_at",
   "updated_at",
 ].join(",");
+const AI_CONFIG = require("../config/ai");
 
 async function listMessages(
   db,
@@ -77,8 +78,23 @@ async function finishGeneration({
   return data;
 }
 
-module.exports = {
+async function getRecentContext(db, conversationId) {
+  const { data, error } = await db
+    .from("messages")
+    .select("role,content,status,position")
+    .eq("conversation_id", conversationId)
+    .eq("status", "completed")
+    .order("position", { ascending: false })
+    .limit(AI_CONFIG.maxHistoryMessages);
+
+  if (error) throw error;
+
+  return data;
+}
+ module.exports = {
   listMessages,
   beginGeneration,
   finishGeneration,
+  getRecentContext,
 };
+
