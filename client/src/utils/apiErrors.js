@@ -31,6 +31,27 @@ export function getApiErrorMessage(error) {
       case "NETWORK_ERROR":
         return "Unable to connect to Whip. Check your connection and try again.";
 
+      case "NOT_FOUND":
+  return "This conversation is no longer available.";
+
+case "DUPLICATE_REQUEST":
+  return "This message has already been submitted.";
+
+case "GENERATION_IN_PROGRESS":
+  return "A response is already being generated.";
+
+case "REQUEST_ID_CONFLICT":
+  return "This message request conflicts with an existing request.";
+
+case "CONFLICT":
+  return "This conversation has an active or conflicting request. Please try again shortly.";
+
+case "STREAM_ERROR":
+  return "Whip couldn't complete the response.";
+
+case "STREAM_INTERRUPTED":
+  return "The response was interrupted. Your conversation may still have been saved.";  
+
       default:
         break;
     }

@@ -5,17 +5,19 @@ import ChatArea from "../components/ChatArea";
 import KeyboardShortcuts from "../components/KeyboardShortcuts";
 import {
   checkServer,
-  streamChatMessage,
+  createConversation,
+  streamPersistentMessage,
 } from "../services/api";
 import useMediaQuery from "../hooks/useMediaQuery";
 import useKeyboardShortcuts from "../hooks/useKeyboardShortcuts";
-import { buildConversation } from "../utils/conversation";
 import { AI_CONFIG } from "../config/ai";
 import { getApiErrorMessage } from "../utils/apiErrors";
 
 
 function ChatPage() {
   const [messages, setMessages] = useState([]);
+  const [conversationId, setConversationId] =
+  useState(null);
   const [serverStatus, setServerStatus] = useState("Checking...");
   const [isLoading, setIsLoading] = useState(false);
   const isMobile = useMediaQuery("(max-width: 768px)");
@@ -71,10 +73,13 @@ const [mobileSidebarOpen, setMobileSidebarOpen] =
     testServer();
   }, []);
 
+
 async function sendMessage(text) {
+  const content = text.trim();
+
   if (
-    !text.trim() ||
-    text.length > AI_CONFIG.maxMessageLength ||
+    !content ||
+    content.length > AI_CONFIG.maxMessageLength ||
     isLoading ||
     abortControllerRef.current
   ) {
@@ -85,24 +90,27 @@ async function sendMessage(text) {
 
   abortControllerRef.current = controller;
 
+  const requestId = crypto.randomUUID();
+
+  let userMessageId = crypto.randomUUID();
+  let assistantMessageId = crypto.randomUUID();
+
+  let activeConversationId = conversationId;
+  let generationStarted = false;
+  let finalStatus = null;
+
   const userMessage = {
-    id: crypto.randomUUID(),
+    id: userMessageId,
     role: "user",
-    content: text.trim(),
+    content,
+    requestId,
   };
 
-  // Build conversation context
-  const conversation = buildConversation([
-    ...messages,
-    userMessage,
-  ]);
-
-  const assistantId = crypto.randomUUID();
-
   const assistantMessage = {
-    id: assistantId,
+    id: assistantMessageId,
     role: "assistant",
     content: "",
+    requestId,
     isStreaming: true,
     isStopped: false,
     isFailed: false,
@@ -117,41 +125,106 @@ async function sendMessage(text) {
   setIsLoading(true);
 
   try {
-    await streamChatMessage(conversation, {
-      signal: controller.signal,
+    // Create a conversation only when needed.
+    if (!activeConversationId) {
+      const conversation = await createConversation();
 
-      onDelta: (delta) => {
-        if (controller.signal.aborted) return;
+      activeConversationId = conversation.id;
 
-        setMessages((current) =>
-          current.map((message) =>
-            message.id === assistantId
-              ? {
-                  ...message,
-                  content: message.content + delta,
-                }
-              : message
-          )
-        );
+      setConversationId(activeConversationId);
+    }
+
+    // Do not start generation if already stopped.
+    if (controller.signal.aborted) {
+      return;
+    }
+
+    const result = await streamPersistentMessage(
+      activeConversationId,
+      {
+        requestId,
+        message: content,
       },
-    });
+      {
+        signal: controller.signal,
+
+        onStart: (event) => {
+          generationStarted = true;
+
+          const temporaryUserId = userMessageId;
+          const temporaryAssistantId =
+            assistantMessageId;
+
+          userMessageId = event.userMessageId;
+          assistantMessageId =
+            event.assistantMessageId;
+
+          setMessages((current) =>
+            current.map((message) => {
+              if (message.id === temporaryUserId) {
+                return {
+                  ...message,
+                  id: event.userMessageId,
+                };
+              }
+
+              if (
+                message.id === temporaryAssistantId
+              ) {
+                return {
+                  ...message,
+                  id: event.assistantMessageId,
+                };
+              }
+
+              return message;
+            })
+          );
+        },
+
+        onDelta: (delta) => {
+          if (controller.signal.aborted) return;
+
+          const targetId = assistantMessageId;
+
+          setMessages((current) =>
+            current.map((message) =>
+              message.id === targetId
+                ? {
+                    ...message,
+                    content: message.content + delta,
+                  }
+                : message
+            )
+          );
+        },
+
+        onDone: (event) => {
+          finalStatus = event.status;
+        },
+      }
+    );
+
+    finalStatus = result.status;
   } catch (error) {
     if (!controller.signal.aborted) {
       console.error(
-        "Chat streaming error:",
+        "Persistent streaming error:",
         error.name,
         error.code || "UNKNOWN_ERROR"
       );
+
+      const targetId = assistantMessageId;
 
       setMessages((current) => [
         ...current
           .filter(
             (message) =>
-              message.id !== assistantId ||
+              message.id !== targetId ||
               message.content.length > 0
           )
           .map((message) =>
-            message.id === assistantId
+            message.id === targetId
               ? {
                   ...message,
                   isFailed: true,
@@ -162,28 +235,53 @@ async function sendMessage(text) {
           id: crypto.randomUUID(),
           role: "assistant",
           type: "error",
-           content: getApiErrorMessage(error),
+          content: getApiErrorMessage(error),
         },
       ]);
     }
   } finally {
-    setMessages((current) =>
-      current.map((message) =>
-        message.id === assistantId
-          ? {
-              ...message,
-              isStreaming: false,
-              isStopped: controller.signal.aborted,
-            }
-          : message
-      )
-    );
+    const stopped =
+      finalStatus === "stopped" ||
+      (
+        finalStatus !== "completed" &&
+        controller.signal.aborted
+      );
+
+    const targetId = assistantMessageId;
+
+    if (!generationStarted && stopped) {
+      setMessages((current) =>
+        current.filter(
+          (message) =>
+            message.requestId !== requestId
+        )
+      );
+    } else {
+      setMessages((current) =>
+        current
+          .filter(
+            (message) =>
+              message.id !== targetId ||
+              message.content.length > 0
+          )
+          .map((message) =>
+            message.id === targetId
+              ? {
+                  ...message,
+                  isStreaming: false,
+                  isStopped: stopped,
+                }
+              : message
+          )
+      );
+    }
 
     abortControllerRef.current = null;
 
     setIsLoading(false);
   }
 }
+
 
 function stopGeneration() {
   abortControllerRef.current?.abort();
@@ -220,9 +318,12 @@ function handleEscape() {
   }
 }
 
-  function startNewChat() {
-  if (isLoading) return;
+function startNewChat() {
+  if (isLoading || abortControllerRef.current) {
+    return;
+  }
 
+  setConversationId(null);
   setMessages([]);
   setMobileSidebarOpen(false);
 }
