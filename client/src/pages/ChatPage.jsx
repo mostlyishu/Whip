@@ -12,6 +12,8 @@ import useMediaQuery from "../hooks/useMediaQuery";
 import useKeyboardShortcuts from "../hooks/useKeyboardShortcuts";
 import { AI_CONFIG } from "../config/ai";
 import { getApiErrorMessage } from "../utils/apiErrors";
+import { recoverGeneration } from "../services/generationRecovery";
+import { reconcileMessages } from "../utils/reconcileMessages";
 
 
 function ChatPage() {
@@ -22,6 +24,10 @@ function ChatPage() {
   const [isLoading, setIsLoading] = useState(false);
   const isMobile = useMediaQuery("(max-width: 768px)");
   const abortControllerRef = useRef(null);
+  const recoveryControllerRef = useRef(null);
+
+  const [isRecovering, setIsRecovering] =
+  useState(false);
   const [shortcutsOpen, setShortcutsOpen] =
   useState(false);
   
@@ -43,6 +49,7 @@ const [mobileSidebarOpen, setMobileSidebarOpen] =
   useEffect(() => {
   return () => {
     abortControllerRef.current?.abort();
+    recoveryControllerRef.current?.abort();
   };
 }, []);
    
@@ -74,6 +81,63 @@ const [mobileSidebarOpen, setMobileSidebarOpen] =
   }, []);
 
 
+async function synchronizeGeneration(
+  conversationId,
+  requestId
+) {
+  const controller = new AbortController();
+
+  recoveryControllerRef.current = controller;
+
+  setIsRecovering(true);
+
+  try {
+    const result = await recoverGeneration(
+      conversationId,
+      requestId,
+      {
+        signal: controller.signal,
+      }
+    );
+
+    if (controller.signal.aborted) {
+      return null;
+    }
+
+    if (result.resolved && result.messages) {
+      setMessages((current) =>
+        reconcileMessages(
+          current,
+          result.messages
+        )
+      );
+    }
+
+    return result;
+  } catch (error) {
+    if (!controller.signal.aborted) {
+      console.error(
+        "Conversation recovery failed:",
+        error.name,
+        error.code || "UNKNOWN_ERROR"
+      );
+    }
+
+    return null;
+  } finally {
+    if (
+      recoveryControllerRef.current === controller
+    ) {
+      recoveryControllerRef.current = null;
+
+      if (!controller.signal.aborted) {
+        setIsRecovering(false);
+      }
+    }
+  }
+}
+
+
 async function sendMessage(text) {
   const content = text.trim();
 
@@ -81,7 +145,9 @@ async function sendMessage(text) {
     !content ||
     content.length > AI_CONFIG.maxMessageLength ||
     isLoading ||
-    abortControllerRef.current
+    isRecovering ||
+    abortControllerRef.current ||
+    recoveryControllerRef.current
   ) {
     return;
   }
@@ -96,8 +162,9 @@ async function sendMessage(text) {
   let assistantMessageId = crypto.randomUUID();
 
   let activeConversationId = conversationId;
-  let generationStarted = false;
+  let generationRequested = false;
   let finalStatus = null;
+  let streamError = null;
 
   const userMessage = {
     id: userMessageId,
@@ -125,19 +192,19 @@ async function sendMessage(text) {
   setIsLoading(true);
 
   try {
-    // Create a conversation only when needed.
     if (!activeConversationId) {
       const conversation = await createConversation();
 
       activeConversationId = conversation.id;
 
+      if (controller.signal.aborted) return;
+
       setConversationId(activeConversationId);
     }
 
-    // Do not start generation if already stopped.
-    if (controller.signal.aborted) {
-      return;
-    }
+    if (controller.signal.aborted) return;
+
+    generationRequested = true;
 
     const result = await streamPersistentMessage(
       activeConversationId,
@@ -149,8 +216,6 @@ async function sendMessage(text) {
         signal: controller.signal,
 
         onStart: (event) => {
-          generationStarted = true;
-
           const temporaryUserId = userMessageId;
           const temporaryAssistantId =
             assistantMessageId;
@@ -198,89 +263,124 @@ async function sendMessage(text) {
             )
           );
         },
-
-        onDone: (event) => {
-          finalStatus = event.status;
-        },
       }
     );
 
     finalStatus = result.status;
   } catch (error) {
+    streamError = error;
+
     if (!controller.signal.aborted) {
       console.error(
         "Persistent streaming error:",
         error.name,
         error.code || "UNKNOWN_ERROR"
       );
-
-      const targetId = assistantMessageId;
-
-      setMessages((current) => [
-        ...current
-          .filter(
-            (message) =>
-              message.id !== targetId ||
-              message.content.length > 0
-          )
-          .map((message) =>
-            message.id === targetId
-              ? {
-                  ...message,
-                  isFailed: true,
-                }
-              : message
-          ),
-        {
-          id: crypto.randomUUID(),
-          role: "assistant",
-          type: "error",
-          content: getApiErrorMessage(error),
-        },
-      ]);
     }
   } finally {
-    const stopped =
-      finalStatus === "stopped" ||
-      (
-        finalStatus !== "completed" &&
-        controller.signal.aborted
-      );
-
+    const wasStopped = controller.signal.aborted;
     const targetId = assistantMessageId;
 
-    if (!generationStarted && stopped) {
-      setMessages((current) =>
-        current.filter(
-          (message) =>
-            message.requestId !== requestId
-        )
-      );
-    } else {
-      setMessages((current) =>
-        current
-          .filter(
+    setMessages((current) =>
+      current.map((message) =>
+        message.id === targetId
+          ? {
+              ...message,
+              isStreaming: false,
+              isStopped: wasStopped,
+              isFailed: Boolean(
+                streamError && !wasStopped
+              ),
+            }
+          : message
+      )
+    );
+
+    try {
+      let recovery = null;
+
+      const needsRecovery =
+        generationRequested &&
+        activeConversationId &&
+        !finalStatus &&
+        (
+          wasStopped ||
+          !streamError?.status ||
+          streamError.status >= 500 ||
+          streamError.status === 409
+        );
+
+      if (needsRecovery) {
+        recovery = await synchronizeGeneration(
+          activeConversationId,
+          requestId
+        );
+      }
+
+      if (recovery?.resolved) {
+        if (recovery.state.status === "failed") {
+          setMessages((current) => [
+            ...current,
+            {
+              id: crypto.randomUUID(),
+              role: "assistant",
+              type: "error",
+              content:
+                "Whip couldn't complete the response.",
+            },
+          ]);
+        }
+      } else {
+        setMessages((current) => {
+          let next = current.filter(
             (message) =>
               message.id !== targetId ||
               message.content.length > 0
-          )
-          .map((message) =>
-            message.id === targetId
-              ? {
-                  ...message,
-                  isStreaming: false,
-                  isStopped: stopped,
-                }
-              : message
-          )
-      );
+          );
+
+          if (!generationRequested && wasStopped) {
+            next = next.filter(
+              (message) =>
+                message.requestId !== requestId
+            );
+          }
+
+          if (needsRecovery) {
+            return [
+              ...next,
+              {
+                id: crypto.randomUUID(),
+                role: "assistant",
+                type: "error",
+                content:
+                  "The response was interrupted. Whip couldn't confirm its saved status yet.",
+              },
+            ];
+          }
+
+          if (streamError && !wasStopped) {
+            return [
+              ...next,
+              {
+                id: crypto.randomUUID(),
+                role: "assistant",
+                type: "error",
+                content:
+                  getApiErrorMessage(streamError),
+              },
+            ];
+          }
+
+          return next;
+        });
+      }
+    } finally {
+      abortControllerRef.current = null;
+      setIsLoading(false);
     }
-
-    abortControllerRef.current = null;
-
-    setIsLoading(false);
   }
 }
+
 
 
 function stopGeneration() {
@@ -319,7 +419,12 @@ function handleEscape() {
 }
 
 function startNewChat() {
-  if (isLoading || abortControllerRef.current) {
+  if (
+    isLoading ||
+    isRecovering ||
+    abortControllerRef.current ||
+    recoveryControllerRef.current
+  ) {
     return;
   }
 
@@ -393,6 +498,20 @@ return (
         onToggleSidebar={toggleSidebar}
       />
     </div>
+    {isRecovering && (
+  <div
+    className="conversation-sync-status"
+    role="status"
+    aria-live="polite"
+  >
+    <span
+      className="conversation-sync-spinner"
+      aria-hidden="true"
+    />
+
+    Synchronizing conversation...
+  </div>
+)}
 
     <div className="server-status">
       {serverStatus}
