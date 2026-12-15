@@ -25,6 +25,7 @@ function ChatPage() {
   const isMobile = useMediaQuery("(max-width: 768px)");
   const abortControllerRef = useRef(null);
   const recoveryControllerRef = useRef(null);
+  const isMountedRef = useRef(false);
 
   const [isRecovering, setIsRecovering] =
   useState(false);
@@ -47,11 +48,18 @@ const [mobileSidebarOpen, setMobileSidebarOpen] =
   useState(false);
 
   useEffect(() => {
-  return () => {
-    abortControllerRef.current?.abort();
-    recoveryControllerRef.current?.abort();
-  };
-}, []);
+    isMountedRef.current = true;
+
+    return () => {
+      isMountedRef.current = false;
+
+      abortControllerRef.current?.abort();
+      recoveryControllerRef.current?.abort();
+
+      abortControllerRef.current = null;
+      recoveryControllerRef.current = null;
+    };
+  }, []);
    
 
   useEffect(() => {
@@ -66,28 +74,56 @@ const [mobileSidebarOpen, setMobileSidebarOpen] =
 }, [sidebarCollapsed]);
 
 
-  useEffect(() => {
-    async function testServer() {
-      try {
-        const data = await checkServer();
+useEffect(() => {
+  let active = true;
+
+  async function testServer() {
+    try {
+      const data = await checkServer();
+
+      if (active) {
         setServerStatus(data.message);
-      } catch (error) {
+      }
+    } catch (error) {
+      if (active) {
         setServerStatus("Server connection failed");
-        console.error(error);
+
+        console.error(
+          "Health check failed:",
+          error.name
+        );
       }
     }
+  }
 
-    testServer();
-  }, []);
+  testServer();
+
+  return () => {
+    active = false;
+  };
+}, []);
+
 
 
 async function synchronizeGeneration(
   conversationId,
   requestId
 ) {
+  if (
+    !isMountedRef.current ||
+    recoveryControllerRef.current
+  ) {
+    return null;
+  }
+
   const controller = new AbortController();
 
   recoveryControllerRef.current = controller;
+
+  const isActive = () =>
+    isMountedRef.current &&
+    recoveryControllerRef.current === controller &&
+    !controller.signal.aborted;
 
   setIsRecovering(true);
 
@@ -100,7 +136,7 @@ async function synchronizeGeneration(
       }
     );
 
-    if (controller.signal.aborted) {
+    if (!isActive()) {
       return null;
     }
 
@@ -115,7 +151,7 @@ async function synchronizeGeneration(
 
     return result;
   } catch (error) {
-    if (!controller.signal.aborted) {
+    if (isActive()) {
       console.error(
         "Conversation recovery failed:",
         error.name,
@@ -130,7 +166,7 @@ async function synchronizeGeneration(
     ) {
       recoveryControllerRef.current = null;
 
-      if (!controller.signal.aborted) {
+      if (isMountedRef.current) {
         setIsRecovering(false);
       }
     }
@@ -138,10 +174,13 @@ async function synchronizeGeneration(
 }
 
 
+
+
 async function sendMessage(text) {
   const content = text.trim();
 
   if (
+    !isMountedRef.current ||
     !content ||
     content.length > AI_CONFIG.maxMessageLength ||
     isLoading ||
@@ -156,6 +195,10 @@ async function sendMessage(text) {
 
   abortControllerRef.current = controller;
 
+  const isActive = () =>
+    isMountedRef.current &&
+    abortControllerRef.current === controller;
+
   const requestId = crypto.randomUUID();
 
   let userMessageId = crypto.randomUUID();
@@ -163,6 +206,7 @@ async function sendMessage(text) {
 
   let activeConversationId = conversationId;
   let generationRequested = false;
+  let generationStarted = false;
   let finalStatus = null;
   let streamError = null;
 
@@ -193,16 +237,23 @@ async function sendMessage(text) {
 
   try {
     if (!activeConversationId) {
-      const conversation = await createConversation();
+      const conversation = await createConversation({
+        signal: controller.signal,
+      });
+
+      if (!isActive()) return;
 
       activeConversationId = conversation.id;
-
-      if (controller.signal.aborted) return;
 
       setConversationId(activeConversationId);
     }
 
-    if (controller.signal.aborted) return;
+    if (
+      !isActive() ||
+      controller.signal.aborted
+    ) {
+      return;
+    }
 
     generationRequested = true;
 
@@ -216,6 +267,10 @@ async function sendMessage(text) {
         signal: controller.signal,
 
         onStart: (event) => {
+          if (!isActive()) return;
+
+          generationStarted = true;
+
           const temporaryUserId = userMessageId;
           const temporaryAssistantId =
             assistantMessageId;
@@ -248,7 +303,12 @@ async function sendMessage(text) {
         },
 
         onDelta: (delta) => {
-          if (controller.signal.aborted) return;
+          if (
+            !isActive() ||
+            controller.signal.aborted
+          ) {
+            return;
+          }
 
           const targetId = assistantMessageId;
 
@@ -270,7 +330,10 @@ async function sendMessage(text) {
   } catch (error) {
     streamError = error;
 
-    if (!controller.signal.aborted) {
+    if (
+      isActive() &&
+      !controller.signal.aborted
+    ) {
       console.error(
         "Persistent streaming error:",
         error.name,
@@ -278,112 +341,150 @@ async function sendMessage(text) {
       );
     }
   } finally {
-    const wasStopped = controller.signal.aborted;
-    const targetId = assistantMessageId;
-
-    setMessages((current) =>
-      current.map((message) =>
-        message.id === targetId
-          ? {
-              ...message,
-              isStreaming: false,
-              isStopped: wasStopped,
-              isFailed: Boolean(
-                streamError && !wasStopped
-              ),
-            }
-          : message
-      )
-    );
-
     try {
-      let recovery = null;
-
-      const needsRecovery =
-        generationRequested &&
-        activeConversationId &&
-        !finalStatus &&
-        (
-          wasStopped ||
-          !streamError?.status ||
-          streamError.status >= 500 ||
-          streamError.status === 409
-        );
-
-      if (needsRecovery) {
-        recovery = await synchronizeGeneration(
-          activeConversationId,
-          requestId
-        );
-      }
-
-      if (recovery?.resolved) {
-        if (recovery.state.status === "failed") {
-          setMessages((current) => [
-            ...current,
-            {
-              id: crypto.randomUUID(),
-              role: "assistant",
-              type: "error",
-              content:
-                "Whip couldn't complete the response.",
-            },
-          ]);
-        }
-      } else {
-        setMessages((current) => {
-          let next = current.filter(
-            (message) =>
-              message.id !== targetId ||
-              message.content.length > 0
+      if (isActive()) {
+        const wasStopped =
+          finalStatus === "stopped" ||
+          (
+            !finalStatus &&
+            controller.signal.aborted
           );
 
-          if (!generationRequested && wasStopped) {
-            next = next.filter(
-              (message) =>
-                message.requestId !== requestId
-            );
-          }
+        const targetId = assistantMessageId;
 
-          if (needsRecovery) {
-            return [
-              ...next,
-              {
-                id: crypto.randomUUID(),
-                role: "assistant",
-                type: "error",
-                content:
-                  "The response was interrupted. Whip couldn't confirm its saved status yet.",
-              },
-            ];
-          }
+        const needsRecovery =
+          generationRequested &&
+          activeConversationId &&
+          !finalStatus &&
+          (
+            wasStopped ||
+            !streamError?.status ||
+            streamError.status >= 500 ||
+            streamError.status === 409
+          );
 
-          if (streamError && !wasStopped) {
-            return [
-              ...next,
-              {
-                id: crypto.randomUUID(),
-                role: "assistant",
-                type: "error",
-                content:
-                  getApiErrorMessage(streamError),
-              },
-            ];
-          }
+        setMessages((current) =>
+          current.map((message) =>
+            message.id === targetId
+              ? {
+                  ...message,
+                  isStreaming: false,
+                  isStopped: wasStopped,
+                  isFailed: Boolean(
+                    streamError &&
+                    !wasStopped &&
+                    !finalStatus
+                  ),
+                  ...(finalStatus
+                    ? { status: finalStatus }
+                    : {}),
+                }
+              : message
+          )
+        );
 
-          return next;
-        });
+        let recovery = null;
+
+        if (needsRecovery) {
+          recovery = await synchronizeGeneration(
+            activeConversationId,
+            requestId
+          );
+        }
+
+        if (isActive()) {
+          if (recovery?.resolved) {
+            if (recovery.state.status === "failed") {
+              setMessages((current) => [
+                ...current,
+                {
+                  id: crypto.randomUUID(),
+                  role: "assistant",
+                  type: "error",
+                  content:
+                    "Whip couldn't complete the response.",
+                },
+              ]);
+            }
+          } else {
+            setMessages((current) => {
+              let next = current.filter(
+                (message) =>
+                  message.id !== targetId ||
+                  message.content.length > 0
+              );
+
+              const requestRejected =
+                !generationStarted &&
+                [400, 401, 403, 404, 429].includes(
+                  streamError?.status
+                );
+
+              if (
+                !generationRequested ||
+                requestRejected
+              ) {
+                next = next.filter(
+                  (message) =>
+                    message.requestId !== requestId
+                );
+              }
+
+              if (needsRecovery) {
+                return [
+                  ...next,
+                  {
+                    id: crypto.randomUUID(),
+                    role: "assistant",
+                    type: "error",
+                    content:
+                      "The response was interrupted. Whip couldn't confirm its saved status yet.",
+                  },
+                ];
+              }
+
+              if (
+                streamError &&
+                !wasStopped &&
+                !finalStatus
+              ) {
+                return [
+                  ...next,
+                  {
+                    id: crypto.randomUUID(),
+                    role: "assistant",
+                    type: "error",
+                    content:
+                      getApiErrorMessage(streamError),
+                  },
+                ];
+              }
+
+              return next;
+            });
+          }
+        }
       }
     } finally {
-      abortControllerRef.current = null;
-      setIsLoading(false);
+      if (
+        abortControllerRef.current === controller
+      ) {
+        abortControllerRef.current = null;
+
+        if (isMountedRef.current) {
+          setIsLoading(false);
+        }
+      }
     }
   }
 }
 
 
-
 function stopGeneration() {
+  if (recoveryControllerRef.current) {
+    return;
+  }
+
   abortControllerRef.current?.abort();
 }
 function openShortcuts() {
