@@ -9,6 +9,12 @@ const AI_CONFIG = {
   maxHistoryMessages: 40,
 
   maxContextCharacters: 60000,
+
+  maxCompletionTokens: 4096,
+
+  maxResponseCharacters: 20000,
+
+  generationTimeoutMs: 90000,
 };
 
 module.exports = AI_CONFIG;

@@ -1,9 +1,14 @@
+
 const Groq = require("groq-sdk");
 
 const AI_CONFIG = require("../config/ai");
 
 const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
+
+  timeout: AI_CONFIG.generationTimeoutMs,
+
+  maxRetries: 0,
 });
 
 function buildMessages(input) {
@@ -30,33 +35,66 @@ function buildMessages(input) {
   ];
 }
 
+function buildCompletionOptions(input) {
+  return {
+    model: AI_CONFIG.model,
+
+    messages: buildMessages(input),
+
+    max_completion_tokens:
+      AI_CONFIG.maxCompletionTokens,
+  };
+}
+
 async function generateResponse(input) {
+  const signal = AbortSignal.timeout(
+    AI_CONFIG.generationTimeoutMs
+  );
+
   const completion =
-    await groq.chat.completions.create({
-      model: AI_CONFIG.model,
+    await groq.chat.completions.create(
+      buildCompletionOptions(input),
+      { signal }
+    );
 
-      messages: buildMessages(input),
-    });
+  const content =
+    completion.choices[0]?.message?.content;
 
-  return completion.choices[0].message.content;
+  if (
+    typeof content !== "string" ||
+    !content.trim()
+  ) {
+    throw new Error("EMPTY_AI_RESPONSE");
+  }
+
+  return content.slice(
+    0,
+    AI_CONFIG.maxResponseCharacters
+  );
 }
 
 async function generateStream(input, signal) {
-  const stream =
-    await groq.chat.completions.create(
-      {
-        model: AI_CONFIG.model,
+  const deadlineSignal = AbortSignal.timeout(
+    AI_CONFIG.generationTimeoutMs
+  );
 
-        messages: buildMessages(input),
-
-        stream: true,
-      },
-      {
+  const generationSignal = signal
+    ? AbortSignal.any([
         signal,
-      }
-    );
+        deadlineSignal,
+      ])
+    : deadlineSignal;
 
-  return stream;
+  return groq.chat.completions.create(
+    {
+      ...buildCompletionOptions(input),
+
+      stream: true,
+    },
+    {
+      signal: generationSignal,
+    }
+  );
 }
 
 module.exports = {

@@ -25,6 +25,10 @@ const {
   isValidConversationId,
 } = require("../utils/validateConversation");
 
+const appendWithinBudget = require(
+  "../utils/generationBudget"
+);
+
 const { generateStream } = require("../services/ai");
 
 async function streamGeneration(req, res) {
@@ -55,6 +59,9 @@ async function streamGeneration(req, res) {
   let assistantContent = "";
   let finalStatus = "failed";
   let failure = null;
+  let deadlineTimer = null;
+  let timedOut = false;
+  let outputLimitReached = false;
 
   function handleDisconnect() {
     if (!res.writableEnded) {
@@ -135,35 +142,66 @@ async function streamGeneration(req, res) {
       assistantMessageId,
     });
 
-    const stream = await generateStream(
-      context,
-      controller.signal
+      deadlineTimer = setTimeout(() => {
+          timedOut = true;
+
+          controller.abort();
+      }, AI_CONFIG.generationTimeoutMs);
+
+      const stream = await generateStream(
+          context,
+          controller.signal
+      );
+
+    
+for await (const chunk of stream) {
+  if (
+    controller.signal.aborted ||
+    res.destroyed
+  ) {
+    break;
+  }
+
+  const content =
+    chunk.choices[0]?.delta?.content;
+
+  if (
+    typeof content === "string" &&
+    content
+  ) {
+    const budget = appendWithinBudget(
+      assistantContent,
+      content,
+      AI_CONFIG.maxResponseCharacters
     );
 
-    for await (const chunk of stream) {
-      if (
-        controller.signal.aborted ||
-        res.destroyed
-      ) {
-        break;
-      }
+    assistantContent = budget.content;
 
-      const content =
-        chunk.choices[0]?.delta?.content;
-
-      if (typeof content === "string" && content) {
-        assistantContent += content;
-
-        writeEvent({
-          type: "delta",
-          content,
-        });
-      }
+    if (budget.acceptedContent) {
+      writeEvent({
+        type: "delta",
+        content: budget.acceptedContent,
+      });
     }
 
-    finalStatus = controller.signal.aborted
-      ? "stopped"
-      : "completed";
+    if (budget.limitReached) {
+      outputLimitReached = true;
+
+      controller.abort();
+
+      break;
+    }
+  }
+}
+
+
+    if (timedOut || outputLimitReached) {
+  finalStatus = "stopped";
+} else if (controller.signal.aborted) {
+  finalStatus = "stopped";
+} else {
+  finalStatus = "completed";
+}
 
     if (
       finalStatus === "completed" &&
@@ -172,12 +210,21 @@ async function streamGeneration(req, res) {
       throw new Error("EMPTY_AI_RESPONSE");
     }
   } catch (error) {
+  if (
+    timedOut ||
+    outputLimitReached ||
+    controller.signal.aborted
+  ) {
+    finalStatus = "stopped";
+    failure = null;
+  } else {
+    finalStatus = "failed";
     failure = error;
-
-    finalStatus = controller.signal.aborted
-      ? "stopped"
-      : "failed";
-  } finally {
+  }
+} finally {
+    if (deadlineTimer !== null) {
+  clearTimeout(deadlineTimer);
+}
     try {
       if (assistantMessageId) {
         const saved =
