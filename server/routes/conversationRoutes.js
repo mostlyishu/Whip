@@ -1,20 +1,25 @@
 
 const express = require("express");
 
-const requireAuth = require(
-  "../middleware/requireAuth"
-);
-const messageController = require(
-  "../controllers/messageController"
+const requireAuth = require("../middleware/requireAuth");
+
+const conversationController = require(
+  "../controllers/conversationController"
 );
 
-const controller = require(
-  "../controllers/conversationController"
+const messageController = require(
+  "../controllers/messageController"
 );
 
 const generationController = require(
   "../controllers/generationController"
 );
+
+const {
+  conversationReadLimiter,
+  conversationWriteLimiter,
+  generationLimiter,
+} = require("../middleware/rateLimiters");
 
 const router = express.Router();
 
@@ -22,34 +27,43 @@ router.use(requireAuth);
 
 router.post(
   "/",
-  controller.createConversation
+  conversationWriteLimiter,
+  conversationController.createConversation
 );
 
 router.get(
   "/",
-  controller.listConversations
+  conversationReadLimiter,
+  conversationController.listConversations
 );
 
 router.get(
   "/:id",
-  controller.getConversation
+  conversationReadLimiter,
+  conversationController.getConversation
 );
 
 router.patch(
   "/:id",
-  controller.updateConversation
+  conversationWriteLimiter,
+  conversationController.updateConversation
 );
 
 router.delete(
   "/:id",
-  controller.deleteConversation
+  conversationWriteLimiter,
+  conversationController.deleteConversation
 );
+
 router.get(
   "/:id/messages",
+  conversationReadLimiter,
   messageController.listMessages
 );
+
 router.post(
   "/:id/stream",
+  generationLimiter,
   generationController.streamGeneration
 );
 
