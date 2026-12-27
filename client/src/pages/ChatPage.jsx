@@ -1,731 +1,995 @@
-import { useEffect, useState, useRef } from "react";
+import {
+  useEffect,
+  useState,
+  useRef,
+} from "react";
+
+import { useSearchParams } from "react-router-dom";
+
 import "../App.css";
+
 import Sidebar from "../components/Sidebar";
 import ChatArea from "../components/ChatArea";
 import KeyboardShortcuts from "../components/KeyboardShortcuts";
+
 import {
   checkServer,
   createConversation,
   streamPersistentMessage,
 } from "../services/api";
+
+import { fetchStoredMessages } from "../services/conversationSync";
+import { recoverGeneration } from "../services/generationRecovery";
+
 import useMediaQuery from "../hooks/useMediaQuery";
 import useKeyboardShortcuts from "../hooks/useKeyboardShortcuts";
+import useConversationHistory from "../hooks/useConversationHistory";
+
 import { AI_CONFIG } from "../config/ai";
 import { getApiErrorMessage } from "../utils/apiErrors";
-import { recoverGeneration } from "../services/generationRecovery";
 import { reconcileMessages } from "../utils/reconcileMessages";
-import useConversationHistory from "../hooks/useConversationHistory";
-import { fetchStoredMessages } from "../services/conversationSync";
-
 
 function ChatPage() {
+  // Conversation navigation
+
+  const [searchParams, setSearchParams] =
+    useSearchParams();
+
+  const requestedConversationId =
+    searchParams.get("chat") || null;
+
+  // Chat states
+
   const [messages, setMessages] = useState([]);
+
   const [conversationId, setConversationId] =
-  useState(null);
-  const [serverStatus, setServerStatus] = useState("Checking...");
-  const [isLoading, setIsLoading] = useState(false);
-  const [isStopping, setIsStopping] = useState(false);
-  const isMobile = useMediaQuery("(max-width: 768px)");
-  const abortControllerRef = useRef(null);
-  const recoveryControllerRef = useRef(null);
-  const isMountedRef = useRef(false);
+    useState(null);
+
+  const [serverStatus, setServerStatus] =
+    useState("Checking...");
+
+  const [isLoading, setIsLoading] =
+    useState(false);
+
+  const [isStopping, setIsStopping] =
+    useState(false);
 
   const [isRecovering, setIsRecovering] =
-  useState(false);
+    useState(false);
+
+  const [conversationOpenError, setConversationOpenError] =
+    useState(null);
+
   const [shortcutsOpen, setShortcutsOpen] =
-  useState(false);
+    useState(false);
+
+  // Derived conversation loading state
+
+  const isOpeningConversation =
+    requestedConversationId !== conversationId &&
+    !isLoading &&
+    !isRecovering;
+
+  const openingConversationId =
+    isOpeningConversation
+      ? requestedConversationId
+      : null;
+
+  // Conversation history
+
   const {
-  conversations,
-  isLoading: historyLoading,
-  error: historyError,
-  refreshHistory,
-} = useConversationHistory();
-const [openingConversationId, setOpeningConversationId] =
-  useState(null);
+    conversations,
+    isLoading: historyLoading,
+    error: historyError,
+    refreshHistory,
+  } = useConversationHistory();
 
-const [conversationOpenError, setConversationOpenError] =
-  useState(null);
+  // Controllers
 
-const conversationLoadControllerRef = useRef(null);
+  const abortControllerRef = useRef(null);
 
-const isOpeningConversation =
-  openingConversationId !== null;
-  
+  const recoveryControllerRef = useRef(null);
 
-const [sidebarCollapsed, setSidebarCollapsed] =
-  useState(() => {
-    try {
-      return localStorage.getItem(
-        "whip-sidebar-collapsed"
-      ) === "true";
-    } catch {
-      return false;
-    }
-  });
+  const conversationLoadControllerRef =
+    useRef(null);
 
-const [mobileSidebarOpen, setMobileSidebarOpen] =
-  useState(false);
+  const isMountedRef = useRef(false);
 
-useEffect(() => {
-  isMountedRef.current = true;
+  // Responsive layout
 
-  return () => {
-    isMountedRef.current = false;
+  const isMobile =
+    useMediaQuery("(max-width: 768px)");
 
-    abortControllerRef.current?.abort();
-    recoveryControllerRef.current?.abort();
-    conversationLoadControllerRef.current?.abort();
+  const [sidebarCollapsed, setSidebarCollapsed] =
+    useState(() => {
+      try {
+        return (
+          localStorage.getItem(
+            "whip-sidebar-collapsed"
+          ) === "true"
+        );
+      } catch {
+        return false;
+      }
+    });
 
-    abortControllerRef.current = null;
-    recoveryControllerRef.current = null;
-    conversationLoadControllerRef.current = null;
-  };
-}, []);
-   
+  const [mobileSidebarOpen, setMobileSidebarOpen] =
+    useState(false);
+
+  // Component lifecycle
 
   useEffect(() => {
-  try {
-    localStorage.setItem(
-      "whip-sidebar-collapsed",
-      String(sidebarCollapsed)
-    );
-  } catch (error) {
-    console.error("Preference save failed:", error);
-  }
-}, [sidebarCollapsed]);
+    isMountedRef.current = true;
 
+    return () => {
+      isMountedRef.current = false;
 
-useEffect(() => {
-  let active = true;
+      abortControllerRef.current?.abort();
 
-  async function testServer() {
+      recoveryControllerRef.current?.abort();
+
+      conversationLoadControllerRef.current?.abort();
+
+      abortControllerRef.current = null;
+
+      recoveryControllerRef.current = null;
+
+      conversationLoadControllerRef.current =
+        null;
+    };
+  }, []);
+
+  // Sidebar preferences
+
+  useEffect(() => {
     try {
-      const data = await checkServer();
-
-      if (active) {
-        setServerStatus(data.message);
-      }
+      localStorage.setItem(
+        "whip-sidebar-collapsed",
+        String(sidebarCollapsed)
+      );
     } catch (error) {
-      if (active) {
-        setServerStatus("Server connection failed");
-
-        console.error(
-          "Health check failed:",
-          error.name
-        );
-      }
-    }
-  }
-
-  testServer();
-
-  return () => {
-    active = false;
-  };
-}, []);
-
-
-
-async function synchronizeGeneration(
-  conversationId,
-  requestId
-) {
-  if (
-    !isMountedRef.current ||
-    recoveryControllerRef.current
-  ) {
-    return null;
-  }
-
-  const controller = new AbortController();
-
-  recoveryControllerRef.current = controller;
-
-  const isActive = () =>
-    isMountedRef.current &&
-    recoveryControllerRef.current === controller &&
-    !controller.signal.aborted;
-
-  setIsRecovering(true);
-
-  try {
-    const result = await recoverGeneration(
-      conversationId,
-      requestId,
-      {
-        signal: controller.signal,
-      }
-    );
-
-    if (!isActive()) {
-      return null;
-    }
-
-    if (result.resolved && result.messages) {
-      setMessages((current) =>
-        reconcileMessages(
-          current,
-          result.messages
-        )
-      );
-    }
-
-    return result;
-  } catch (error) {
-    if (isActive()) {
       console.error(
-        "Conversation recovery failed:",
-        error.name,
-        error.code || "UNKNOWN_ERROR"
+        "Preference save failed:",
+        error
       );
     }
+  }, [sidebarCollapsed]);
 
-    return null;
-  } finally {
-  if (
-    recoveryControllerRef.current === controller
-  ) {
-    recoveryControllerRef.current = null;
+  // Backend health check
 
-    if (isMountedRef.current) {
-      setIsRecovering(false);
-    }
-  }
-}
-}
+  useEffect(() => {
+    let active = true;
 
-async function sendMessage(text) {
-  const content = text.trim();
+    async function testServer() {
+      try {
+        const data = await checkServer();
 
-  if (
-    !isMountedRef.current ||
-    !content ||
-    content.length > AI_CONFIG.maxMessageLength ||
-    isLoading ||
-    isRecovering ||
-    isOpeningConversation ||
-    abortControllerRef.current ||
-    recoveryControllerRef.current ||
-    conversationLoadControllerRef.current
-  ) {
-    return;
-  }
+        if (active) {
+          setServerStatus(data.message);
+        }
+      } catch (error) {
+        if (active) {
+          setServerStatus(
+            "Server connection failed"
+          );
 
-  const controller = new AbortController();
-
-  abortControllerRef.current = controller;
-
-  const isActive = () =>
-    isMountedRef.current &&
-    abortControllerRef.current === controller;
-
-  const requestId = crypto.randomUUID();
-
-  let userMessageId = crypto.randomUUID();
-  let assistantMessageId = crypto.randomUUID();
-
-  let activeConversationId = conversationId;
-  let generationRequested = false;
-  let generationStarted = false;
-  let finalStatus = null;
-  let streamError = null;
-
-  const userMessage = {
-    id: userMessageId,
-    role: "user",
-    content,
-    requestId,
-  };
-
-  const assistantMessage = {
-    id: assistantMessageId,
-    role: "assistant",
-    content: "",
-    requestId,
-    isStreaming: true,
-    isStopped: false,
-    isFailed: false,
-  };
-
-  setMessages((current) => [
-    ...current,
-    userMessage,
-    assistantMessage,
-  ]);
-
-  setIsLoading(true);
-
-  try {
-    if (!activeConversationId) {
-      const conversation = await createConversation({
-        signal: controller.signal,
-      });
-
-      if (!isActive()) return;
-
-      activeConversationId = conversation.id;
-
-      setConversationId(activeConversationId);
+          console.error(
+            "Health check failed:",
+            error.name
+          );
+        }
+      }
     }
 
+    testServer();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Synchronize conversations with the URL
+
+  useEffect(() => {
     if (
-      !isActive() ||
-      controller.signal.aborted
+      isLoading ||
+      isRecovering ||
+      abortControllerRef.current ||
+      recoveryControllerRef.current ||
+      requestedConversationId === conversationId
     ) {
       return;
     }
 
-    generationRequested = true;
+    const controller = new AbortController();
 
-    const result = await streamPersistentMessage(
-      activeConversationId,
-      {
-        requestId,
-        message: content,
-      },
-      {
-        signal: controller.signal,
+    conversationLoadControllerRef.current =
+      controller;
 
-        onStart: (event) => {
-          if (!isActive()) return;
+    const isActive = () =>
+      isMountedRef.current &&
+      conversationLoadControllerRef.current ===
+        controller &&
+      !controller.signal.aborted &&
+      (new URLSearchParams(
+        window.location.search
+      ).get("chat") || null) ===
+        requestedConversationId;
 
-          generationStarted = true;
+    async function synchronizeRoute() {
+      try {
+        const storedMessages = await (
+          requestedConversationId
+            ? fetchStoredMessages(
+                requestedConversationId,
+                {
+                  signal: controller.signal,
+                }
+              )
+            : Promise.resolve([])
+        );
 
-          const temporaryUserId = userMessageId;
-          const temporaryAssistantId =
-            assistantMessageId;
+        if (!isActive()) return;
 
-          userMessageId = event.userMessageId;
-          assistantMessageId =
-            event.assistantMessageId;
-
-          setMessages((current) =>
-            current.map((message) => {
-              if (message.id === temporaryUserId) {
-                return {
+        const restoredMessages =
+          storedMessages.map((message) =>
+            message.status === "streaming"
+              ? {
                   ...message,
-                  id: event.userMessageId,
-                };
-              }
-
-              if (
-                message.id === temporaryAssistantId
-              ) {
-                return {
-                  ...message,
-                  id: event.assistantMessageId,
-                };
-              }
-
-              return message;
-            })
+                  isStreaming: false,
+                  isUnconfirmed: true,
+                }
+              : message
           );
-        },
 
-        onDelta: (delta) => {
-          if (
-            !isActive() ||
-            controller.signal.aborted
-          ) {
-            return;
+        setMessages(restoredMessages);
+
+        setConversationId(
+          requestedConversationId
+        );
+
+        setConversationOpenError(null);
+      } catch (error) {
+        if (!isActive()) return;
+
+        console.error(
+          "Conversation navigation failed:",
+          error.code || error.name
+        );
+
+        setConversationOpenError(
+          error.status === 404
+            ? "This conversation is no longer available."
+            : "Unable to open this conversation. Please try again."
+        );
+
+        // Restore the previously loaded URL
+
+        setSearchParams(
+          (previous) => {
+            const next =
+              new URLSearchParams(previous);
+
+            if (conversationId) {
+              next.set("chat", conversationId);
+            } else {
+              next.delete("chat");
+            }
+
+            return next;
+          },
+          { replace: true }
+        );
+      } finally {
+        if (
+          conversationLoadControllerRef.current ===
+          controller
+        ) {
+          conversationLoadControllerRef.current =
+            null;
+        }
+      }
+    }
+
+    synchronizeRoute();
+
+    return () => {
+      controller.abort();
+
+      if (
+        conversationLoadControllerRef.current ===
+        controller
+      ) {
+        conversationLoadControllerRef.current =
+          null;
+      }
+    };
+  }, [
+    requestedConversationId,
+    conversationId,
+    isLoading,
+    isRecovering,
+    setSearchParams,
+  ]);
+
+  // Generation recovery
+
+  async function synchronizeGeneration(
+    conversationId,
+    requestId
+  ) {
+    if (
+      !isMountedRef.current ||
+      recoveryControllerRef.current
+    ) {
+      return null;
+    }
+
+    const controller = new AbortController();
+
+    recoveryControllerRef.current = controller;
+
+    const isActive = () =>
+      isMountedRef.current &&
+      recoveryControllerRef.current ===
+        controller &&
+      !controller.signal.aborted;
+
+    setIsRecovering(true);
+
+    try {
+      const result = await recoverGeneration(
+        conversationId,
+        requestId,
+        {
+          signal: controller.signal,
+        }
+      );
+
+      if (!isActive()) {
+        return null;
+      }
+
+      if (result.resolved && result.messages) {
+        setMessages((current) =>
+          reconcileMessages(
+            current,
+            result.messages
+          )
+        );
+      }
+
+      return result;
+    } catch (error) {
+      if (isActive()) {
+        console.error(
+          "Conversation recovery failed:",
+          error.name,
+          error.code || "UNKNOWN_ERROR"
+        );
+      }
+
+      return null;
+    } finally {
+      if (
+        recoveryControllerRef.current ===
+        controller
+      ) {
+        recoveryControllerRef.current = null;
+
+        if (isMountedRef.current) {
+          setIsRecovering(false);
+        }
+      }
+    }
+  }
+
+  // Send a persistent AI message
+
+  async function sendMessage(text) {
+    const content = text.trim();
+
+    if (
+      !isMountedRef.current ||
+      !content ||
+      content.length >
+        AI_CONFIG.maxMessageLength ||
+      requestedConversationId !==
+        conversationId ||
+      isLoading ||
+      isRecovering ||
+      isOpeningConversation ||
+      abortControllerRef.current ||
+      recoveryControllerRef.current ||
+      conversationLoadControllerRef.current
+    ) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    abortControllerRef.current = controller;
+
+    const isActive = () =>
+      isMountedRef.current &&
+      abortControllerRef.current === controller;
+
+    const requestId = crypto.randomUUID();
+
+    let userMessageId = crypto.randomUUID();
+
+    let assistantMessageId =
+      crypto.randomUUID();
+
+    let activeConversationId = conversationId;
+
+    let generationRequested = false;
+
+    let generationStarted = false;
+
+    let finalStatus = null;
+
+    let streamError = null;
+
+    const userMessage = {
+      id: userMessageId,
+      role: "user",
+      content,
+      requestId,
+    };
+
+    const assistantMessage = {
+      id: assistantMessageId,
+      role: "assistant",
+      content: "",
+      requestId,
+      isStreaming: true,
+      isStopped: false,
+      isFailed: false,
+      isUnconfirmed: false,
+    };
+
+    setMessages((current) => [
+      ...current,
+      userMessage,
+      assistantMessage,
+    ]);
+
+    setIsLoading(true);
+
+    try {
+      // Create the conversation when needed
+
+      if (!activeConversationId) {
+        const conversation =
+          await createConversation({
+            signal: controller.signal,
+          });
+
+        if (!isActive()) return;
+
+        activeConversationId = conversation.id;
+
+        setConversationId(
+          activeConversationId
+        );
+
+        // Update the conversation URL
+
+        const currentParams =
+          new URLSearchParams(
+            window.location.search
+          );
+
+        if (!currentParams.get("chat")) {
+          currentParams.set(
+            "chat",
+            activeConversationId
+          );
+
+          setSearchParams(
+            currentParams,
+            { replace: true }
+          );
+        }
+      }
+
+      if (
+        !isActive() ||
+        controller.signal.aborted
+      ) {
+        return;
+      }
+
+      generationRequested = true;
+
+      // Stream and persist the AI response
+
+      const result =
+        await streamPersistentMessage(
+          activeConversationId,
+          {
+            requestId,
+            message: content,
+          },
+          {
+            signal: controller.signal,
+
+            onStart: (event) => {
+              if (!isActive()) return;
+
+              generationStarted = true;
+
+              const temporaryUserId =
+                userMessageId;
+
+              const temporaryAssistantId =
+                assistantMessageId;
+
+              userMessageId =
+                event.userMessageId;
+
+              assistantMessageId =
+                event.assistantMessageId;
+
+              setMessages((current) =>
+                current.map((message) => {
+                  if (
+                    message.id ===
+                    temporaryUserId
+                  ) {
+                    return {
+                      ...message,
+                      id: event.userMessageId,
+                    };
+                  }
+
+                  if (
+                    message.id ===
+                    temporaryAssistantId
+                  ) {
+                    return {
+                      ...message,
+                      id: event.assistantMessageId,
+                    };
+                  }
+
+                  return message;
+                })
+              );
+            },
+
+            onDelta: (delta) => {
+              if (
+                !isActive() ||
+                controller.signal.aborted
+              ) {
+                return;
+              }
+
+              const targetId =
+                assistantMessageId;
+
+              setMessages((current) =>
+                current.map((message) =>
+                  message.id === targetId
+                    ? {
+                        ...message,
+                        content:
+                          message.content + delta,
+                      }
+                    : message
+                )
+              );
+            },
           }
+        );
+
+      finalStatus = result.status;
+    } catch (error) {
+      streamError = error;
+
+      if (
+        isActive() &&
+        !controller.signal.aborted
+      ) {
+        console.error(
+          "Persistent streaming error:",
+          error.name,
+          error.code || "UNKNOWN_ERROR"
+        );
+      }
+    } finally {
+      try {
+        if (isActive()) {
+          const wasStopped =
+            finalStatus === "stopped" ||
+            (
+              !finalStatus &&
+              controller.signal.aborted
+            );
 
           const targetId = assistantMessageId;
+
+          const needsRecovery =
+            generationRequested &&
+            activeConversationId &&
+            !finalStatus &&
+            (
+              wasStopped ||
+              !streamError?.status ||
+              streamError.status >= 500 ||
+              streamError.status === 409
+            );
 
           setMessages((current) =>
             current.map((message) =>
               message.id === targetId
                 ? {
                     ...message,
-                    content: message.content + delta,
+
+                    isStreaming: false,
+
+                    isStopped:
+                      finalStatus === "stopped",
+
+                    isFailed:
+                      finalStatus === "failed",
+
+                    isUnconfirmed: false,
+
+                    ...(finalStatus
+                      ? { status: finalStatus }
+                      : {}),
                   }
                 : message
             )
           );
-        },
-      }
-    );
 
-    finalStatus = result.status;
-} catch (error) {
-    streamError = error;
+          let recovery = null;
 
-    if (
-      isActive() &&
-      !controller.signal.aborted
-    ) {
-      console.error(
-        "Persistent streaming error:",
-        error.name,
-        error.code || "UNKNOWN_ERROR"
-      );
-    }
-  } finally {
-    try {
-      if (isActive()) {
-        const wasStopped =
-          finalStatus === "stopped" ||
-          (
-            !finalStatus &&
-            controller.signal.aborted
-          );
-
-        const targetId = assistantMessageId;
-
-        const needsRecovery =
-          generationRequested &&
-          activeConversationId &&
-          !finalStatus &&
-          (
-            wasStopped ||
-            !streamError?.status ||
-            streamError.status >= 500 ||
-            streamError.status === 409
-          );
-
-        setMessages((current) =>
-          current.map((message) =>
-            message.id === targetId
-              ? {
-                  ...message,
-                  isStreaming: false,
-                  isStopped:
-                    finalStatus === "stopped",
-                  isFailed:
-                    finalStatus === "failed",
-                  isUnconfirmed: false,
-
-                  ...(finalStatus
-                    ? { status: finalStatus }
-                    : {}),
-                }
-              : message
-          )
-        );
-
-        let recovery = null;
-
-        if (needsRecovery) {
-          recovery = await synchronizeGeneration(
-            activeConversationId,
-            requestId
-          );
-        }
-
-        if (isActive() && !recovery?.resolved) {
-          setMessages((current) => {
-            let next = current.filter(
-              (message) =>
-                message.id !== targetId ||
-                message.content.length > 0 ||
-                Boolean(finalStatus) ||
-                Boolean(needsRecovery)
-            );
-
-            const requestRejected =
-              !generationStarted &&
-              [400, 401, 403, 404, 429].includes(
-                streamError?.status
+          if (needsRecovery) {
+            recovery =
+              await synchronizeGeneration(
+                activeConversationId,
+                requestId
               );
+          }
 
-            if (
-              !generationRequested ||
-              requestRejected
-            ) {
-              next = next.filter(
+          if (
+            isActive() &&
+            !recovery?.resolved
+          ) {
+            setMessages((current) => {
+              let next = current.filter(
                 (message) =>
-                  message.requestId !== requestId
+                  message.id !== targetId ||
+                  message.content.length > 0 ||
+                  Boolean(finalStatus) ||
+                  Boolean(needsRecovery)
               );
-            }
 
-            if (needsRecovery) {
-              return next.map((message) =>
-                message.id === targetId
-                  ? {
-                      ...message,
-                      isStreaming: false,
-                      isStopped: false,
-                      isFailed: false,
-                      isUnconfirmed: true,
-                    }
-                  : message
-              );
-            }
+              const requestRejected =
+                !generationStarted &&
+                [400, 401, 403, 404, 429].includes(
+                  streamError?.status
+                );
 
-            if (
-              streamError &&
-              !wasStopped &&
-              !finalStatus
-            ) {
-              return [
-                ...next,
-                {
-                  id: crypto.randomUUID(),
-                  role: "assistant",
-                  type: "error",
-                  content:
-                    getApiErrorMessage(streamError),
-                },
-              ];
-            }
+              if (
+                !generationRequested ||
+                requestRejected
+              ) {
+                next = next.filter(
+                  (message) =>
+                    message.requestId !==
+                    requestId
+                );
+              }
 
-            return next;
-          });
+              if (needsRecovery) {
+                return next.map((message) =>
+                  message.id === targetId
+                    ? {
+                        ...message,
+                        isStreaming: false,
+                        isStopped: false,
+                        isFailed: false,
+                        isUnconfirmed: true,
+                      }
+                    : message
+                );
+              }
+
+              if (
+                streamError &&
+                !wasStopped &&
+                !finalStatus
+              ) {
+                return [
+                  ...next,
+                  {
+                    id: crypto.randomUUID(),
+                    role: "assistant",
+                    type: "error",
+                    content:
+                      getApiErrorMessage(
+                        streamError
+                      ),
+                  },
+                ];
+              }
+
+              return next;
+            });
+          }
         }
-      }
-    } finally {
-      if (
-        abortControllerRef.current === controller
-      ) {
-        abortControllerRef.current = null;
+      } finally {
+        if (
+          abortControllerRef.current ===
+          controller
+        ) {
+          abortControllerRef.current = null;
 
-        if (isMountedRef.current) {
-          setIsLoading(false);
-          setIsStopping(false);
-          if (activeConversationId) {
-            refreshHistory();
+          if (isMountedRef.current) {
+            setIsLoading(false);
+            setIsStopping(false);
+
+            if (activeConversationId) {
+              refreshHistory();
+            }
           }
         }
       }
     }
   }
-}
 
-function stopGeneration() {
-  const controller = abortControllerRef.current;
+  // Stop AI generation
 
-  if (
-    !controller ||
-    controller.signal.aborted ||
-    recoveryControllerRef.current
-  ) {
-    return;
-  }
+  function stopGeneration() {
+    const controller =
+      abortControllerRef.current;
 
-  setIsStopping(true);
-
-  controller.abort();
-}
-function openShortcuts() {
-  setMobileSidebarOpen(false);
-  setShortcutsOpen(true);
-}
-
-function closeShortcuts() {
-  setShortcutsOpen(false);
-}
-
-function toggleShortcuts() {
-  if (shortcutsOpen) {
-    closeShortcuts();
-  } else {
-    openShortcuts();
-  }
-}
-function handleEscape() {
-  if (shortcutsOpen) {
-    closeShortcuts();
-    return;
-  }
-
-  if (isMobile && mobileSidebarOpen) {
-    setMobileSidebarOpen(false);
-    return;
-  }
-
-  if (isLoading) {
-    stopGeneration();
-  }
-}
-async function openConversation(id) {
-  if (
-    !isMountedRef.current ||
-    !id ||
-    isLoading ||
-    isRecovering ||
-    abortControllerRef.current ||
-    recoveryControllerRef.current
-  ) {
-    return;
-  }
-
-  conversationLoadControllerRef.current?.abort();
-
-  const controller = new AbortController();
-
-  conversationLoadControllerRef.current =
-    controller;
-
-  const isActive = () =>
-    isMountedRef.current &&
-    conversationLoadControllerRef.current ===
-      controller &&
-    !controller.signal.aborted;
-
-  setOpeningConversationId(id);
-  setConversationOpenError(null);
-  setMobileSidebarOpen(false);
-
-  try {
-    const storedMessages =
-      await fetchStoredMessages(id, {
-        signal: controller.signal,
-      });
-
-    if (!isActive()) return;
-
-    const restoredMessages = storedMessages.map(
-      (message) =>
-        message.status === "streaming"
-          ? {
-              ...message,
-              isStreaming: false,
-              isUnconfirmed: true,
-            }
-          : message
-    );
-
-    setMessages(restoredMessages);
-    setConversationId(id);
-  } catch (error) {
-    if (!isActive()) return;
-
-    console.error(
-      "Conversation opening failed:",
-      error.code || error.name
-    );
-
-    setConversationOpenError(
-      error.status === 404
-        ? "This conversation is no longer available."
-        : "Unable to open this conversation. Please try again."
-    );
-  } finally {
     if (
-      conversationLoadControllerRef.current ===
-      controller
+      !controller ||
+      controller.signal.aborted ||
+      recoveryControllerRef.current
     ) {
-      conversationLoadControllerRef.current =
-        null;
+      return;
+    }
 
-      if (isMountedRef.current) {
-        setOpeningConversationId(null);
-      }
+    setIsStopping(true);
+
+    controller.abort();
+  }
+
+  // Open a saved conversation
+
+  function openConversation(id) {
+    if (
+      !id ||
+      isLoading ||
+      isRecovering ||
+      abortControllerRef.current ||
+      recoveryControllerRef.current
+    ) {
+      return;
+    }
+
+    setConversationOpenError(null);
+
+    setMobileSidebarOpen(false);
+
+    if (id === requestedConversationId) {
+      return;
+    }
+
+    setSearchParams((previous) => {
+      const next =
+        new URLSearchParams(previous);
+
+      next.set("chat", id);
+
+      return next;
+    });
+  }
+
+  // Start a new conversation
+
+  function startNewChat() {
+    if (
+      isLoading ||
+      isRecovering ||
+      abortControllerRef.current ||
+      recoveryControllerRef.current
+    ) {
+      return;
+    }
+
+    conversationLoadControllerRef.current?.abort();
+
+    conversationLoadControllerRef.current =
+      null;
+
+    setConversationOpenError(null);
+
+    setConversationId(null);
+
+    setMessages([]);
+
+    setMobileSidebarOpen(false);
+
+    if (requestedConversationId) {
+      setSearchParams((previous) => {
+        const next =
+          new URLSearchParams(previous);
+
+        next.delete("chat");
+
+        return next;
+      });
     }
   }
-}
 
-function startNewChat() {
-  if (
-    isLoading ||
-    isRecovering ||
-    abortControllerRef.current ||
-    recoveryControllerRef.current
-  ) {
-    return;
+  // Keyboard shortcuts modal
+
+  function openShortcuts() {
+    setMobileSidebarOpen(false);
+    setShortcutsOpen(true);
   }
 
-  conversationLoadControllerRef.current?.abort();
-  conversationLoadControllerRef.current = null;
-
-  setOpeningConversationId(null);
-  setConversationOpenError(null);
-
-  setConversationId(null);
-  setMessages([]);
-  setMobileSidebarOpen(false);
-}
-
-function toggleSidebar() {
-  if (isMobile) {
-    setMobileSidebarOpen((current) => !current);
-  } else {
-    setSidebarCollapsed((current) => !current);
+  function closeShortcuts() {
+    setShortcutsOpen(false);
   }
-}
 
-useKeyboardShortcuts({
-  onNewChat: startNewChat,
+  function toggleShortcuts() {
+    if (shortcutsOpen) {
+      closeShortcuts();
+    } else {
+      openShortcuts();
+    }
+  }
 
-  onToggleSidebar: toggleSidebar,
+  // Escape key handling
 
-  onFocusComposer: () => {
-    if (isMobile && mobileSidebarOpen) return;
+  function handleEscape() {
+    if (shortcutsOpen) {
+      closeShortcuts();
+      return;
+    }
 
-    document
-      .querySelector(".composer textarea")
-      ?.focus();
-  },
+    if (isMobile && mobileSidebarOpen) {
+      setMobileSidebarOpen(false);
+      return;
+    }
 
-  onToggleShortcuts: toggleShortcuts,
+    if (isLoading) {
+      stopGeneration();
+    }
+  }
 
-  onEscape: handleEscape,
+  // Sidebar visibility
 
-  shortcutsOpen,
+  function toggleSidebar() {
+    if (isMobile) {
+      setMobileSidebarOpen(
+        (current) => !current
+      );
+    } else {
+      setSidebarCollapsed(
+        (current) => !current
+      );
+    }
+  }
 
-  mobileSidebarOpen:
-    isMobile && mobileSidebarOpen,
-});
+  useKeyboardShortcuts({
+    onNewChat: startNewChat,
 
-return (
-  <div className="app">
-    {isMobile && mobileSidebarOpen && (
-      <button
-        className="sidebar-overlay"
-        aria-label="Close navigation"
-        onClick={() => setMobileSidebarOpen(false)}
-      />
-    )}
+    onToggleSidebar: toggleSidebar,
 
-    {(!isMobile || mobileSidebarOpen) && (
-      <Sidebar
-        onNewChat={startNewChat}
-        collapsed={!isMobile && sidebarCollapsed}
-        isMobile={isMobile}
-        onToggle={toggleSidebar}
-        isLoading={isLoading}
-        onOpenShortcuts={openShortcuts}
-        conversations={conversations}
-        activeConversationId={conversationId}
-        historyLoading={historyLoading}
-        historyError={historyError}
-        onRefreshHistory={refreshHistory}
-        onSelectConversation={openConversation}
-        openingConversationId={openingConversationId}
-      />
-    )}
+    onFocusComposer: () => {
+      if (isMobile && mobileSidebarOpen) {
+        return;
+      }
 
-    <div
-      className="main-panel"
-      inert={isMobile && mobileSidebarOpen}
-    >
-      <ChatArea
-        messages={messages}
-        onSendMessage={sendMessage}
-        onStopGeneration={stopGeneration}
-        isLoading={isLoading}
-        isStopping={isStopping}
-        isRecovering={isRecovering}
-        isMobile={isMobile}
-        onToggleSidebar={toggleSidebar}
-        key={conversationId || "new"}
-        isOpeningConversation={isOpeningConversation}
-        conversationOpenError={conversationOpenError}
-      />
+      document
+        .querySelector(".composer textarea")
+        ?.focus();
+    },
+
+    onToggleShortcuts: toggleShortcuts,
+
+    onEscape: handleEscape,
+
+    shortcutsOpen,
+
+    mobileSidebarOpen:
+      isMobile && mobileSidebarOpen,
+  });
+
+  return (
+    <div className="app">
+      {/* Mobile navigation overlay */}
+
+      {isMobile && mobileSidebarOpen && (
+        <button
+          className="sidebar-overlay"
+          aria-label="Close navigation"
+          onClick={() =>
+            setMobileSidebarOpen(false)
+          }
+        />
+      )}
+
+      {/* Sidebar and conversation history */}
+
+      {(!isMobile || mobileSidebarOpen) && (
+        <Sidebar
+          onNewChat={startNewChat}
+          collapsed={
+            !isMobile && sidebarCollapsed
+          }
+          isMobile={isMobile}
+          onToggle={toggleSidebar}
+          isLoading={isLoading}
+          onOpenShortcuts={openShortcuts}
+          conversations={conversations}
+          activeConversationId={
+            conversationId
+          }
+          historyLoading={historyLoading}
+          historyError={historyError}
+          onRefreshHistory={refreshHistory}
+          onSelectConversation={
+            openConversation
+          }
+          openingConversationId={
+            openingConversationId
+          }
+        />
+      )}
+
+      {/* Main chat workspace */}
+
+      <div
+        className="main-panel"
+        inert={
+          isMobile && mobileSidebarOpen
+        }
+      >
+        <ChatArea
+          key={conversationId || "new"}
+          messages={messages}
+          onSendMessage={sendMessage}
+          onStopGeneration={stopGeneration}
+          isLoading={isLoading}
+          isStopping={isStopping}
+          isRecovering={isRecovering}
+          isOpeningConversation={
+            isOpeningConversation
+          }
+          conversationOpenError={
+            conversationOpenError
+          }
+          isMobile={isMobile}
+          onToggleSidebar={toggleSidebar}
+        />
+      </div>
+
+      {/* Backend connection status */}
+
+      <div className="server-status">
+        {serverStatus}
+      </div>
+
+      {/* Keyboard shortcuts dialog */}
+
+      {shortcutsOpen && (
+        <KeyboardShortcuts
+          onClose={closeShortcuts}
+        />
+      )}
     </div>
-    
-
-    <div className="server-status">
-      {serverStatus}
-    </div>
-
-    {shortcutsOpen && (
-      <KeyboardShortcuts
-        onClose={closeShortcuts}
-      />
-    )}
-  </div>
-);
+  );
 }
 
 export default ChatPage;
