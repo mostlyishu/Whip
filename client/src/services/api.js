@@ -1,6 +1,7 @@
 
 import { supabase } from "../lib/supabase";
 import { ApiError } from "../utils/apiErrors";
+import { readPersistentStream } from "../utils/readPersistentStream";
 
 const API_URL =
   import.meta.env.VITE_API_URL ||
@@ -346,10 +347,10 @@ export async function streamPersistentMessage(
   conversationId,
   { requestId, message },
   {
+    signal,
     onStart,
     onDelta,
     onDone,
-    signal,
   } = {}
 ) {
   const headers = await getAuthHeaders();
@@ -371,136 +372,16 @@ export async function streamPersistentMessage(
     await handleResponseError(response);
   }
 
-  if (!response.body) {
-    throw new ApiError(
-      "Streaming is not supported.",
-      0,
-      "STREAM_ERROR"
-    );
-  }
-
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-
-  let buffer = "";
-  let started = false;
-  let completed = false;
-  let finalEvent = null;
-
-  function processLine(line) {
-    if (!line.trim()) return;
-
-    const event = JSON.parse(line);
-
-    switch (event.type) {
-      case "start":
-        if (
-          started ||
-          event.conversationId !== conversationId ||
-          event.requestId !== requestId ||
-          !event.userMessageId ||
-          !event.assistantMessageId
-        ) {
-          throw new ApiError(
-            "Invalid stream initialization.",
-            0,
-            "STREAM_ERROR"
-          );
-        }
-
-        started = true;
-        onStart?.(event);
-        break;
-
-      case "delta":
-        if (
-          !started ||
-          typeof event.content !== "string"
-        ) {
-          throw new ApiError(
-            "Invalid streaming event.",
-            0,
-            "STREAM_ERROR"
-          );
-        }
-
-        onDelta?.(event.content);
-        break;
-
-      case "done":
-        if (
-          !started ||
-          !["completed", "stopped"].includes(
-            event.status
-          )
-        ) {
-          throw new ApiError(
-            "Invalid completion event.",
-            0,
-            "STREAM_ERROR"
-          );
-        }
-
-        finalEvent = event;
-        completed = true;
-
-        onDone?.(event);
-        break;
-
-      case "error":
-        throw new ApiError(
-          event.message || "Streaming failed.",
-          0,
-          "STREAM_ERROR"
-        );
-
-      default:
-        break;
+  return readPersistentStream(
+    response.body,
+    {
+      conversationId,
+      requestId,
+      onStart,
+      onDelta,
+      onDone,
     }
-  }
-
-  try {
-    while (!completed) {
-      const { done, value } = await reader.read();
-
-      if (done) {
-        buffer += decoder.decode();
-
-        if (buffer.trim()) {
-          processLine(buffer);
-        }
-
-        break;
-      }
-
-      buffer += decoder.decode(value, {
-        stream: true,
-      });
-
-      const lines = buffer.split("\n");
-
-      buffer = lines.pop() || "";
-
-      for (const line of lines) {
-        processLine(line);
-
-        if (completed) break;
-      }
-    }
-
-    if (!completed) {
-      throw new ApiError(
-        "The response stream ended unexpectedly.",
-        0,
-        "STREAM_INTERRUPTED"
-      );
-    }
-
-    return finalEvent;
-  } finally {
-    await reader.cancel().catch(() => {});
-    reader.releaseLock();
-  }
+  );
 }
 export async function getGenerationStatus(
   conversationId,
