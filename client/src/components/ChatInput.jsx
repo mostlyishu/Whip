@@ -18,20 +18,24 @@ function ChatInput({
   isLoading,
   isStopping = false,
   isRecovering = false,
+  isOpeningConversation = false,
 }) {
   const [input, setInput] = useState("");
 
   const textareaRef = useRef(null);
-  const isBusy =
+const isBusy =
   isLoading ||
   isStopping ||
-  isRecovering;
+  isRecovering ||
+  isOpeningConversation;
 
 const busyLabel = isRecovering
   ? "Synchronizing conversation..."
   : isStopping
     ? "Stopping response..."
-    : null;
+    : isOpeningConversation
+      ? "Opening conversation..."
+      : null;
   const characterCount = input.length;
 
   const isTooLong =

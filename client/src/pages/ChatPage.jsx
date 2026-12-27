@@ -15,6 +15,7 @@ import { getApiErrorMessage } from "../utils/apiErrors";
 import { recoverGeneration } from "../services/generationRecovery";
 import { reconcileMessages } from "../utils/reconcileMessages";
 import useConversationHistory from "../hooks/useConversationHistory";
+import { fetchStoredMessages } from "../services/conversationSync";
 
 
 function ChatPage() {
@@ -39,6 +40,16 @@ function ChatPage() {
   error: historyError,
   refreshHistory,
 } = useConversationHistory();
+const [openingConversationId, setOpeningConversationId] =
+  useState(null);
+
+const [conversationOpenError, setConversationOpenError] =
+  useState(null);
+
+const conversationLoadControllerRef = useRef(null);
+
+const isOpeningConversation =
+  openingConversationId !== null;
   
 
 const [sidebarCollapsed, setSidebarCollapsed] =
@@ -55,19 +66,21 @@ const [sidebarCollapsed, setSidebarCollapsed] =
 const [mobileSidebarOpen, setMobileSidebarOpen] =
   useState(false);
 
-  useEffect(() => {
-    isMountedRef.current = true;
+useEffect(() => {
+  isMountedRef.current = true;
 
-    return () => {
-      isMountedRef.current = false;
+  return () => {
+    isMountedRef.current = false;
 
-      abortControllerRef.current?.abort();
-      recoveryControllerRef.current?.abort();
+    abortControllerRef.current?.abort();
+    recoveryControllerRef.current?.abort();
+    conversationLoadControllerRef.current?.abort();
 
-      abortControllerRef.current = null;
-      recoveryControllerRef.current = null;
-    };
-  }, []);
+    abortControllerRef.current = null;
+    recoveryControllerRef.current = null;
+    conversationLoadControllerRef.current = null;
+  };
+}, []);
    
 
   useEffect(() => {
@@ -181,9 +194,6 @@ async function synchronizeGeneration(
 }
 }
 
-
-
-
 async function sendMessage(text) {
   const content = text.trim();
 
@@ -193,8 +203,10 @@ async function sendMessage(text) {
     content.length > AI_CONFIG.maxMessageLength ||
     isLoading ||
     isRecovering ||
+    isOpeningConversation ||
     abortControllerRef.current ||
-    recoveryControllerRef.current
+    recoveryControllerRef.current ||
+    conversationLoadControllerRef.current
   ) {
     return;
   }
@@ -525,6 +537,83 @@ function handleEscape() {
     stopGeneration();
   }
 }
+async function openConversation(id) {
+  if (
+    !isMountedRef.current ||
+    !id ||
+    isLoading ||
+    isRecovering ||
+    abortControllerRef.current ||
+    recoveryControllerRef.current
+  ) {
+    return;
+  }
+
+  conversationLoadControllerRef.current?.abort();
+
+  const controller = new AbortController();
+
+  conversationLoadControllerRef.current =
+    controller;
+
+  const isActive = () =>
+    isMountedRef.current &&
+    conversationLoadControllerRef.current ===
+      controller &&
+    !controller.signal.aborted;
+
+  setOpeningConversationId(id);
+  setConversationOpenError(null);
+  setMobileSidebarOpen(false);
+
+  try {
+    const storedMessages =
+      await fetchStoredMessages(id, {
+        signal: controller.signal,
+      });
+
+    if (!isActive()) return;
+
+    const restoredMessages = storedMessages.map(
+      (message) =>
+        message.status === "streaming"
+          ? {
+              ...message,
+              isStreaming: false,
+              isUnconfirmed: true,
+            }
+          : message
+    );
+
+    setMessages(restoredMessages);
+    setConversationId(id);
+  } catch (error) {
+    if (!isActive()) return;
+
+    console.error(
+      "Conversation opening failed:",
+      error.code || error.name
+    );
+
+    setConversationOpenError(
+      error.status === 404
+        ? "This conversation is no longer available."
+        : "Unable to open this conversation. Please try again."
+    );
+  } finally {
+    if (
+      conversationLoadControllerRef.current ===
+      controller
+    ) {
+      conversationLoadControllerRef.current =
+        null;
+
+      if (isMountedRef.current) {
+        setOpeningConversationId(null);
+      }
+    }
+  }
+}
 
 function startNewChat() {
   if (
@@ -535,6 +624,12 @@ function startNewChat() {
   ) {
     return;
   }
+
+  conversationLoadControllerRef.current?.abort();
+  conversationLoadControllerRef.current = null;
+
+  setOpeningConversationId(null);
+  setConversationOpenError(null);
 
   setConversationId(null);
   setMessages([]);
@@ -595,6 +690,8 @@ return (
         historyLoading={historyLoading}
         historyError={historyError}
         onRefreshHistory={refreshHistory}
+        onSelectConversation={openConversation}
+        openingConversationId={openingConversationId}
       />
     )}
 
@@ -611,6 +708,9 @@ return (
         isRecovering={isRecovering}
         isMobile={isMobile}
         onToggleSidebar={toggleSidebar}
+        key={conversationId || "new"}
+        isOpeningConversation={isOpeningConversation}
+        conversationOpenError={conversationOpenError}
       />
     </div>
     

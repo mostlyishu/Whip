@@ -13,6 +13,8 @@ function ChatArea({
   isRecovering,
   isMobile,
   onToggleSidebar,
+  isOpeningConversation,
+  conversationOpenError,
 }) {
   const messagesEndRef = useRef(null);
 
@@ -53,6 +55,14 @@ function ChatArea({
     <h2>Whip Intelligence</h2>
   </div>
 </header>
+{conversationOpenError && (
+  <div
+    className="conversation-open-error"
+    role="alert"
+  >
+    {conversationOpenError}
+  </div>
+)}
 
       <section className="chat-content">
         {!hasMessages ? (
@@ -63,6 +73,7 @@ function ChatArea({
               isLoading={isLoading}
               isStopping={isStopping}
               isRecovering={isRecovering}
+              isOpeningConversation={isOpeningConversation}
             />
           </WelcomeScreen>
         ) : (
@@ -105,6 +116,7 @@ function ChatArea({
             isLoading={isLoading}
             isStopping={isStopping}
             isRecovering={isRecovering}
+            isOpeningConversation={isOpeningConversation}
           />
         </div>
       )}

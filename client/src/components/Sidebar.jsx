@@ -12,6 +12,7 @@ import {
   PanelLeftOpen,
   Keyboard,
   X,
+  LoaderCircle,
 } from "lucide-react";
 
 import "../styles/sidebar.css";
@@ -41,6 +42,8 @@ function Sidebar({
   historyLoading,
   historyError,
   onRefreshHistory,
+  onSelectConversation,
+  openingConversationId,
 }) {
   const ToggleIcon = isMobile
     ? X
@@ -190,26 +193,44 @@ function Sidebar({
 
           {/* Saved conversations */}
 
-          {conversations.map((conversation) => (
-            <div
-              key={conversation.id}
-              className={`history-item ${
-                conversation.id === activeConversationId
-                  ? "active"
-                  : ""
-              }`}
-              title={
-                conversation.title || "Untitled chat"
-              }
-            >
-              <MessageSquare size={16} />
+          {conversations.map((conversation) => {
+            const isActive =
+              conversation.id === activeConversationId;
 
-              <span className="history-item-title">
-                {conversation.title ||
-                  "Untitled chat"}
-              </span>
-            </div>
-          ))}
+            const isOpening =
+              conversation.id === openingConversationId;
+
+            return (
+              <button
+                type="button"
+                key={conversation.id}
+                className={`history-item ${isActive ? "active" : ""
+                  }`}
+                onClick={() =>
+                  onSelectConversation(conversation.id)
+                }
+                disabled={isLoading || isOpening}
+                aria-current={isActive ? true : undefined}
+                aria-busy={isOpening}
+                title={
+                  conversation.title || "Untitled chat"
+                }
+              >
+                {isOpening ? (
+                  <LoaderCircle
+                    size={16}
+                    className="history-spinner"
+                  />
+                ) : (
+                  <MessageSquare size={16} />
+                )}
+
+                <span className="history-item-title">
+                  {conversation.title || "Untitled chat"}
+                </span>
+              </button>
+            );
+          })}
         </section>
       )}
 
