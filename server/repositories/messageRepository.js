@@ -91,10 +91,27 @@ async function getRecentContext(db, conversationId) {
 
   return data;
 }
+async function getGenerationStatus(
+  db,
+  conversationId,
+  requestId
+) {
+  const { data, error } = await db
+    .from("messages")
+    .select("status")
+    .eq("conversation_id", conversationId)
+    .eq("request_id", requestId)
+    .eq("role", "assistant")
+    .maybeSingle();
+
+  if (error) throw error;
+
+  return data?.status || "missing";
+}
  module.exports = {
   listMessages,
   beginGeneration,
   finishGeneration,
   getRecentContext,
+  getGenerationStatus,
 };
-

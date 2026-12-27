@@ -106,7 +106,68 @@ async function listMessages(req, res) {
     });
   }
 }
+async function getGenerationStatus(req, res) {
+  const { id, requestId } = req.params;
+
+  res.setHeader("Cache-Control", "no-store");
+
+  if (!isValidConversationId(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid conversation ID.",
+    });
+  }
+
+  if (!isValidConversationId(requestId)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid request ID.",
+    });
+  }
+
+  try {
+    const db = createUserClient(req.accessToken);
+
+    const conversation =
+      await conversationRepository.getConversation(
+        db,
+        req.user.id,
+        id
+      );
+
+    if (!conversation) {
+      return res.status(404).json({
+        success: false,
+        message: "Conversation not found.",
+      });
+    }
+
+    const status =
+      await messageRepository.getGenerationStatus(
+        db,
+        id,
+        requestId
+      );
+
+    return res.json({
+      success: true,
+      requestId,
+      status,
+    });
+  } catch (error) {
+    console.error(
+      "Generation status retrieval failed:",
+      error.code || error.name
+    );
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to retrieve generation status.",
+    });
+  }
+}
 
 module.exports = {
   listMessages,
+  getGenerationStatus,
 };

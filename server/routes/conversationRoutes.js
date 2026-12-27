@@ -66,5 +66,9 @@ router.post(
   generationLimiter,
   generationController.streamGeneration
 );
-
+router.get(
+  "/:id/generations/:requestId",
+  conversationReadLimiter,
+  messageController.getGenerationStatus
+);
 module.exports = router;

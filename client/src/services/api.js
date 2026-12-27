@@ -502,4 +502,48 @@ export async function streamPersistentMessage(
     reader.releaseLock();
   }
 }
+export async function getGenerationStatus(
+  conversationId,
+  requestId,
+  { signal } = {}
+) {
+  const headers = await getAuthHeaders();
+
+  const response = await apiFetch(
+    `${API_URL}/api/conversations/${encodeURIComponent(conversationId)}/generations/${encodeURIComponent(requestId)}`,
+    {
+      headers,
+      signal,
+      cache: "no-store",
+    }
+  );
+
+  if (!response.ok) {
+    await handleResponseError(response);
+  }
+
+  const data = await response.json();
+
+  const validStatuses = [
+    "missing",
+    "streaming",
+    "completed",
+    "stopped",
+    "failed",
+  ];
+
+  if (
+    data.success !== true ||
+    data.requestId !== requestId ||
+    !validStatuses.includes(data.status)
+  ) {
+    throw new ApiError(
+      "Invalid generation status response.",
+      0,
+      "STREAM_ERROR"
+    );
+  }
+
+  return data.status;
+}
 

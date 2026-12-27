@@ -1,5 +1,6 @@
 
 import { fetchStoredMessages } from "./conversationSync";
+import { getGenerationStatus } from "./api";
 import { getGenerationState } from "../utils/generationState";
 
 const RECOVERY_CONFIG = {
@@ -51,9 +52,17 @@ export async function recoverGeneration(
     ? AbortSignal.any([signal, timeoutSignal])
     : timeoutSignal;
 
-  let latestMessages = null;
   let latestState = null;
   let lastError = null;
+  let attempts = 0;
+
+  const terminalStatuses = [
+    "completed",
+    "stopped",
+    "failed",
+  ];
+
+  // Phase 1: Lightweight status polling
 
   for (
     let attempt = 1;
@@ -64,26 +73,26 @@ export async function recoverGeneration(
 
     if (recoverySignal.aborted) break;
 
+    attempts = attempt;
+
     try {
-      latestMessages = await fetchStoredMessages(
+      const status = await getGenerationStatus(
         conversationId,
+        requestId,
         { signal: recoverySignal }
       );
 
-      latestState = getGenerationState(
-        latestMessages,
-        requestId
-      );
+      latestState = {
+        status,
+        isTerminal:
+          terminalStatuses.includes(status),
+        assistant: null,
+      };
 
       lastError = null;
 
       if (latestState.isTerminal) {
-        return {
-          resolved: true,
-          messages: latestMessages,
-          state: latestState,
-          attempts: attempt,
-        };
+        break;
       }
     } catch (error) {
       signal?.throwIfAborted();
@@ -91,7 +100,9 @@ export async function recoverGeneration(
       lastError = error;
 
       if (
-        [400, 401, 403, 404].includes(error.status)
+        [400, 401, 403, 404, 429].includes(
+          error.status
+        )
       ) {
         throw error;
       }
@@ -99,7 +110,9 @@ export async function recoverGeneration(
       if (recoverySignal.aborted) break;
     }
 
-    if (attempt < RECOVERY_CONFIG.maxAttempts) {
+    if (
+      attempt < RECOVERY_CONFIG.maxAttempts
+    ) {
       try {
         await wait(
           RECOVERY_CONFIG.intervalMs,
@@ -115,10 +128,45 @@ export async function recoverGeneration(
     }
   }
 
+  // Phase 2: Synchronize the conversation once
+
+  signal?.throwIfAborted();
+
+  if (
+    latestState?.isTerminal &&
+    !recoverySignal.aborted
+  ) {
+    try {
+      const messages = await fetchStoredMessages(
+        conversationId,
+        { signal: recoverySignal }
+      );
+
+      signal?.throwIfAborted();
+
+      const state = getGenerationState(
+        messages,
+        requestId
+      );
+
+      return {
+        resolved: state.isTerminal,
+        messages,
+        state,
+        attempts,
+      };
+    } catch (error) {
+      signal?.throwIfAborted();
+
+      lastError = error;
+    }
+  }
+
   return {
     resolved: false,
-    messages: latestMessages,
+    messages: null,
     state: latestState,
     error: lastError,
+    attempts,
   };
 }
