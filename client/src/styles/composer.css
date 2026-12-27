@@ -183,3 +183,26 @@
 .character-limit-exceeded span:first-child {
   margin-right: auto;
 }
+.composer-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  padding: var(--space-2) 4px;
+
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.composer-busy-button:disabled {
+  background: var(--bg-active);
+  color: var(--text-muted);
+  cursor: wait;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-busy-button .loading-spinner {
+    animation: none;
+  }
+}

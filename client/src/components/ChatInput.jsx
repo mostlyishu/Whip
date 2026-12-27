@@ -6,6 +6,7 @@ import {
   Globe,
   BrainCircuit,
   Square,
+  LoaderCircle,
 } from "lucide-react";
 
 import "../styles/composer.css";
@@ -15,10 +16,22 @@ function ChatInput({
   onSendMessage,
   onStopGeneration,
   isLoading,
+  isStopping = false,
+  isRecovering = false,
 }) {
   const [input, setInput] = useState("");
 
   const textareaRef = useRef(null);
+  const isBusy =
+  isLoading ||
+  isStopping ||
+  isRecovering;
+
+const busyLabel = isRecovering
+  ? "Synchronizing conversation..."
+  : isStopping
+    ? "Stopping response..."
+    : null;
   const characterCount = input.length;
 
   const isTooLong =
@@ -46,7 +59,7 @@ function ChatInput({
 
     if (
       !input.trim() ||
-      isLoading ||
+      isBusy ||
       isTooLong
     ) {
       return;
@@ -65,7 +78,7 @@ function ChatInput({
 
       if (
         !input.trim() ||
-        isLoading ||
+        isBusy ||
         isTooLong
       ) {
         return;
@@ -110,6 +123,15 @@ function ChatInput({
           </span>
         </div>
       )}
+      {busyLabel && (
+  <div
+    className="composer-progress"
+    role="status"
+    aria-live="polite"
+  >
+    {busyLabel}
+  </div>
+)}
 
       <div className="composer-toolbar">
         <div className="composer-tools">
@@ -144,34 +166,52 @@ function ChatInput({
           </button>
         </div>
 
-        {isLoading ? (
-          <button
-            type="button"
-            className="send-button stop-button"
-            onClick={onStopGeneration}
-            aria-label="Stop generation"
-            title="Stop generation (Esc)"
-          >
-            <Square
-              size={16}
-              fill="currentColor"
-              strokeWidth={1.5}
-            />
-          </button>
-        ) : (
-          <button
-            type="submit"
-            className="send-button"
-            disabled={!input.trim() || isTooLong}
-            aria-label="Send message"
-            title="Send message"
-          >
-            <ArrowUp
-              size={21}
-              strokeWidth={2.5}
-            />
-          </button>
-        )}
+        {busyLabel ? (
+  <button
+    type="button"
+    className="send-button composer-busy-button"
+    disabled
+    aria-label={busyLabel}
+    title={busyLabel}
+  >
+    <LoaderCircle
+      size={20}
+      className="loading-spinner"
+      aria-hidden="true"
+    />
+  </button>
+) : isLoading ? (
+  <button
+    type="button"
+    className="send-button stop-button"
+    onClick={onStopGeneration}
+    aria-label="Stop generation"
+    title="Stop generation (Esc)"
+  >
+    <Square
+      size={16}
+      fill="currentColor"
+      strokeWidth={1.5}
+    />
+  </button>
+) : (
+  <button
+    type="submit"
+    className="send-button"
+    disabled={
+      !input.trim() ||
+      isTooLong ||
+      isBusy
+    }
+    aria-label="Send message"
+    title="Send message"
+  >
+    <ArrowUp
+      size={21}
+      strokeWidth={2.5}
+    />
+  </button>
+)}
       </div>
     </form>
   );

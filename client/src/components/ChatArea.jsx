@@ -9,6 +9,8 @@ function ChatArea({
   onSendMessage,
   onStopGeneration,
   isLoading,
+  isStopping,
+  isRecovering,
   isMobile,
   onToggleSidebar,
 }) {
@@ -17,6 +19,8 @@ function ChatArea({
   const hasMessages = messages.length > 0;
   const isWaitingForResponse =
   isLoading &&
+  !isStopping &&
+  !isRecovering &&
   messages.some(
     (message) =>
       message.isStreaming &&
@@ -57,6 +61,8 @@ function ChatArea({
               onSendMessage={onSendMessage}
               onStopGeneration={onStopGeneration}
               isLoading={isLoading}
+              isStopping={isStopping}
+              isRecovering={isRecovering}
             />
           </WelcomeScreen>
         ) : (
@@ -97,6 +103,8 @@ function ChatArea({
             onSendMessage={onSendMessage}
             onStopGeneration={onStopGeneration}
             isLoading={isLoading}
+            isStopping={isStopping}
+            isRecovering={isRecovering}
           />
         </div>
       )}

@@ -325,3 +325,15 @@
   background: var(--text-muted);
   flex-shrink: 0;
 }
+.generation-failed {
+  color: var(--color-error);
+}
+
+.generation-unconfirmed {
+  color: var(--color-warning);
+}
+
+.generation-failed::before,
+.generation-unconfirmed::before {
+  background: currentColor;
+}

@@ -22,6 +22,7 @@ function ChatPage() {
   useState(null);
   const [serverStatus, setServerStatus] = useState("Checking...");
   const [isLoading, setIsLoading] = useState(false);
+  const [isStopping, setIsStopping] = useState(false);
   const isMobile = useMediaQuery("(max-width: 768px)");
   const abortControllerRef = useRef(null);
   const recoveryControllerRef = useRef(null);
@@ -161,16 +162,16 @@ async function synchronizeGeneration(
 
     return null;
   } finally {
-    if (
-      recoveryControllerRef.current === controller
-    ) {
-      recoveryControllerRef.current = null;
+  if (
+    recoveryControllerRef.current === controller
+  ) {
+    recoveryControllerRef.current = null;
 
-      if (isMountedRef.current) {
-        setIsRecovering(false);
-      }
+    if (isMountedRef.current) {
+      setIsRecovering(false);
     }
   }
+}
 }
 
 
@@ -327,7 +328,7 @@ async function sendMessage(text) {
     );
 
     finalStatus = result.status;
-  } catch (error) {
+} catch (error) {
     streamError = error;
 
     if (
@@ -369,12 +370,12 @@ async function sendMessage(text) {
               ? {
                   ...message,
                   isStreaming: false,
-                  isStopped: wasStopped,
-                  isFailed: Boolean(
-                    streamError &&
-                    !wasStopped &&
-                    !finalStatus
-                  ),
+                  isStopped:
+                    finalStatus === "stopped",
+                  isFailed:
+                    finalStatus === "failed",
+                  isUnconfirmed: false,
+
                   ...(finalStatus
                     ? { status: finalStatus }
                     : {}),
@@ -392,77 +393,65 @@ async function sendMessage(text) {
           );
         }
 
-        if (isActive()) {
-          if (recovery?.resolved) {
-            if (recovery.state.status === "failed") {
-              setMessages((current) => [
-                ...current,
+        if (isActive() && !recovery?.resolved) {
+          setMessages((current) => {
+            let next = current.filter(
+              (message) =>
+                message.id !== targetId ||
+                message.content.length > 0 ||
+                Boolean(finalStatus) ||
+                Boolean(needsRecovery)
+            );
+
+            const requestRejected =
+              !generationStarted &&
+              [400, 401, 403, 404, 429].includes(
+                streamError?.status
+              );
+
+            if (
+              !generationRequested ||
+              requestRejected
+            ) {
+              next = next.filter(
+                (message) =>
+                  message.requestId !== requestId
+              );
+            }
+
+            if (needsRecovery) {
+              return next.map((message) =>
+                message.id === targetId
+                  ? {
+                      ...message,
+                      isStreaming: false,
+                      isStopped: false,
+                      isFailed: false,
+                      isUnconfirmed: true,
+                    }
+                  : message
+              );
+            }
+
+            if (
+              streamError &&
+              !wasStopped &&
+              !finalStatus
+            ) {
+              return [
+                ...next,
                 {
                   id: crypto.randomUUID(),
                   role: "assistant",
                   type: "error",
                   content:
-                    "Whip couldn't complete the response.",
+                    getApiErrorMessage(streamError),
                 },
-              ]);
+              ];
             }
-          } else {
-            setMessages((current) => {
-              let next = current.filter(
-                (message) =>
-                  message.id !== targetId ||
-                  message.content.length > 0
-              );
 
-              const requestRejected =
-                !generationStarted &&
-                [400, 401, 403, 404, 429].includes(
-                  streamError?.status
-                );
-
-              if (
-                !generationRequested ||
-                requestRejected
-              ) {
-                next = next.filter(
-                  (message) =>
-                    message.requestId !== requestId
-                );
-              }
-
-              if (needsRecovery) {
-                return [
-                  ...next,
-                  {
-                    id: crypto.randomUUID(),
-                    role: "assistant",
-                    type: "error",
-                    content:
-                      "The response was interrupted. Whip couldn't confirm its saved status yet.",
-                  },
-                ];
-              }
-
-              if (
-                streamError &&
-                !wasStopped &&
-                !finalStatus
-              ) {
-                return [
-                  ...next,
-                  {
-                    id: crypto.randomUUID(),
-                    role: "assistant",
-                    type: "error",
-                    content:
-                      getApiErrorMessage(streamError),
-                  },
-                ];
-              }
-
-              return next;
-            });
-          }
+            return next;
+          });
         }
       }
     } finally {
@@ -473,19 +462,27 @@ async function sendMessage(text) {
 
         if (isMountedRef.current) {
           setIsLoading(false);
+          setIsStopping(false);
         }
       }
     }
   }
 }
 
-
 function stopGeneration() {
-  if (recoveryControllerRef.current) {
+  const controller = abortControllerRef.current;
+
+  if (
+    !controller ||
+    controller.signal.aborted ||
+    recoveryControllerRef.current
+  ) {
     return;
   }
 
-  abortControllerRef.current?.abort();
+  setIsStopping(true);
+
+  controller.abort();
 }
 function openShortcuts() {
   setMobileSidebarOpen(false);
@@ -595,24 +592,13 @@ return (
         onSendMessage={sendMessage}
         onStopGeneration={stopGeneration}
         isLoading={isLoading}
+        isStopping={isStopping}
+        isRecovering={isRecovering}
         isMobile={isMobile}
         onToggleSidebar={toggleSidebar}
       />
     </div>
-    {isRecovering && (
-  <div
-    className="conversation-sync-status"
-    role="status"
-    aria-live="polite"
-  >
-    <span
-      className="conversation-sync-spinner"
-      aria-hidden="true"
-    />
-
-    Synchronizing conversation...
-  </div>
-)}
+    
 
     <div className="server-status">
       {serverStatus}

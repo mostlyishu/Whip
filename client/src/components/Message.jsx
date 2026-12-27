@@ -156,14 +156,28 @@ function Message({ message }) {
                 aria-hidden="true"
               />
             )}
-              {message.isStopped && (
-                <div
-                  className="generation-stopped"
-                  role="status"
-                >
-                  Generation stopped
-                </div>
-              )}
+              {message.isUnconfirmed ? (
+  <div
+    className="generation-stopped generation-unconfirmed"
+    role="status"
+  >
+    Response interrupted — save status unconfirmed
+  </div>
+) : message.isFailed ? (
+  <div
+    className="generation-stopped generation-failed"
+    role="status"
+  >
+    Generation failed
+  </div>
+) : message.isStopped ? (
+  <div
+    className="generation-stopped"
+    role="status"
+  >
+    Generation stopped
+  </div>
+) : null}
           </div>
         )}
 
