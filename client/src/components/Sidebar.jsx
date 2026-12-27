@@ -1,3 +1,5 @@
+import { useRef } from "react";
+
 import {
   Plus,
   Search,
@@ -13,8 +15,8 @@ import {
 } from "lucide-react";
 
 import "../styles/sidebar.css";
+
 import BrandMark from "./ui/BrandMark";
-import { useRef } from "react";
 import useFocusTrap from "../hooks/useFocusTrap";
 import { modifierKey } from "../config/shortcuts";
 import AccountMenu from "./account/AccountMenu";
@@ -34,6 +36,11 @@ function Sidebar({
   onToggle,
   isLoading,
   onOpenShortcuts,
+  conversations = [],
+  activeConversationId,
+  historyLoading,
+  historyError,
+  onRefreshHistory,
 }) {
   const ToggleIcon = isMobile
     ? X
@@ -46,9 +53,10 @@ function Sidebar({
     : collapsed
       ? "Expand sidebar"
       : "Collapse sidebar";
-      const sidebarRef = useRef(null);
 
-    useFocusTrap(sidebarRef, isMobile);
+  const sidebarRef = useRef(null);
+
+  useFocusTrap(sidebarRef, isMobile);
 
   return (
     <aside
@@ -56,20 +64,24 @@ function Sidebar({
         "sidebar",
         collapsed ? "sidebar-collapsed" : "",
         isMobile ? "sidebar-mobile" : "",
-      ].filter(Boolean).join(" ")}
+      ]
+        .filter(Boolean)
+        .join(" ")}
       aria-label="Main navigation"
-          ref={sidebarRef}
-          role={isMobile ? "dialog" : undefined}
-          aria-modal={isMobile ? true : undefined}
+      ref={sidebarRef}
+      role={isMobile ? "dialog" : undefined}
+      aria-modal={isMobile ? true : undefined}
     >
+      {/* Sidebar header */}
+
       <div className="sidebar-header">
-              <div className="brand-logo">
-                  {collapsed ? (
-                      <BrandMark size={28} />
-                  ) : (
-                      "whip."
-                  )}
-              </div>
+        <div className="brand-logo">
+          {collapsed ? (
+            <BrandMark size={28} />
+          ) : (
+            "whip."
+          )}
+        </div>
 
         <button
           type="button"
@@ -83,7 +95,10 @@ function Sidebar({
         </button>
       </div>
 
+      {/* New conversation */}
+
       <button
+        type="button"
         className="new-chat-button"
         onClick={onNewChat}
         disabled={isLoading}
@@ -91,8 +106,11 @@ function Sidebar({
         aria-label="New chat"
       >
         <Plus size={19} />
+
         {!collapsed && <span>New chat</span>}
       </button>
+
+      {/* Main navigation */}
 
       <nav className="sidebar-nav">
         {navigationItems.map((item) => {
@@ -100,6 +118,7 @@ function Sidebar({
 
           return (
             <button
+              type="button"
               key={item.label}
               className="nav-item"
               title={`${item.label} — coming soon`}
@@ -118,38 +137,105 @@ function Sidebar({
 
       <div className="sidebar-divider" />
 
+      {/* Conversation history */}
+
       {!collapsed && (
-        <section className="sidebar-history">
+        <section
+          className="sidebar-history"
+          aria-label="Recent chats"
+        >
           <h3 className="sidebar-label">
             Recent chats
           </h3>
 
-          <div className="history-item active">
-            <MessageSquare size={16} />
-            <span>Current conversation</span>
-          </div>
+          {/* Loading state */}
+
+          {historyLoading &&
+            conversations.length === 0 && (
+              <div
+                className="history-status"
+                role="status"
+              >
+                Loading conversations...
+              </div>
+            )}
+
+          {/* Error state */}
+
+          {historyError && (
+            <div className="history-status">
+              <span role="alert">
+                {historyError}
+              </span>
+
+              <button
+                type="button"
+                className="history-retry"
+                onClick={onRefreshHistory}
+              >
+                Try again
+              </button>
+            </div>
+          )}
+
+          {/* Empty state */}
+
+          {!historyLoading &&
+            !historyError &&
+            conversations.length === 0 && (
+              <div className="history-status">
+                Your conversations will appear here.
+              </div>
+            )}
+
+          {/* Saved conversations */}
+
+          {conversations.map((conversation) => (
+            <div
+              key={conversation.id}
+              className={`history-item ${
+                conversation.id === activeConversationId
+                  ? "active"
+                  : ""
+              }`}
+              title={
+                conversation.title || "Untitled chat"
+              }
+            >
+              <MessageSquare size={16} />
+
+              <span className="history-item-title">
+                {conversation.title ||
+                  "Untitled chat"}
+              </span>
+            </div>
+          ))}
         </section>
       )}
 
+      {/* Keyboard shortcuts */}
+
       <button
-  type="button"
-  className="nav-item shortcuts-trigger"
-  onClick={onOpenShortcuts}
-  title={`Keyboard shortcuts (${modifierKey} + /)`}
-  aria-label="Keyboard shortcuts"
->
-  <Keyboard size={18} />
+        type="button"
+        className="nav-item shortcuts-trigger"
+        onClick={onOpenShortcuts}
+        title={`Keyboard shortcuts (${modifierKey} + /)`}
+        aria-label="Keyboard shortcuts"
+      >
+        <Keyboard size={18} />
 
-  {!collapsed && (
-    <>
-      <span>Shortcuts</span>
+        {!collapsed && (
+          <>
+            <span>Shortcuts</span>
 
-      <kbd className="sidebar-shortcut-key">
-        {modifierKey} /
-      </kbd>
-    </>
-  )}
-</button>
+            <kbd className="sidebar-shortcut-key">
+              {modifierKey} /
+            </kbd>
+          </>
+        )}
+      </button>
+
+      {/* Account menu */}
 
       <div className="sidebar-footer">
         <AccountMenu collapsed={collapsed} />

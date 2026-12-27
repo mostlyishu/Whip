@@ -14,6 +14,7 @@ import { AI_CONFIG } from "../config/ai";
 import { getApiErrorMessage } from "../utils/apiErrors";
 import { recoverGeneration } from "../services/generationRecovery";
 import { reconcileMessages } from "../utils/reconcileMessages";
+import useConversationHistory from "../hooks/useConversationHistory";
 
 
 function ChatPage() {
@@ -32,6 +33,12 @@ function ChatPage() {
   useState(false);
   const [shortcutsOpen, setShortcutsOpen] =
   useState(false);
+  const {
+  conversations,
+  isLoading: historyLoading,
+  error: historyError,
+  refreshHistory,
+} = useConversationHistory();
   
 
 const [sidebarCollapsed, setSidebarCollapsed] =
@@ -463,6 +470,9 @@ async function sendMessage(text) {
         if (isMountedRef.current) {
           setIsLoading(false);
           setIsStopping(false);
+          if (activeConversationId) {
+            refreshHistory();
+          }
         }
       }
     }
@@ -580,6 +590,11 @@ return (
         onToggle={toggleSidebar}
         isLoading={isLoading}
         onOpenShortcuts={openShortcuts}
+        conversations={conversations}
+        activeConversationId={conversationId}
+        historyLoading={historyLoading}
+        historyError={historyError}
+        onRefreshHistory={refreshHistory}
       />
     )}
 
