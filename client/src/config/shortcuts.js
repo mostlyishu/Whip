@@ -24,6 +24,10 @@ export const shortcuts = [
         label: "Keyboard shortcuts",
         keys: [modifierKey, "/"],
       },
+      {
+        label: "Search chats",
+        keys: [modifierKey, "K"],
+      },
     ],
   },
   {

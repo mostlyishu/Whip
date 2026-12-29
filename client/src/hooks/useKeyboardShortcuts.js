@@ -6,8 +6,10 @@ function useKeyboardShortcuts({
   onToggleSidebar,
   onFocusComposer,
   onToggleShortcuts,
+  onToggleSearch,
   onEscape,
   shortcutsOpen,
+  searchOpen,
   mobileSidebarOpen,
 }) {
   useEffect(() => {
@@ -25,6 +27,21 @@ function useKeyboardShortcuts({
       const modifier = isMac
         ? event.metaKey
         : event.ctrlKey;
+
+      if (
+        modifier &&
+        !event.shiftKey &&
+        !event.altKey &&
+        key === "k" &&
+        !shortcutsOpen
+      ) {
+        event.preventDefault();
+        onToggleSearch?.();
+        return;
+      }
+
+      // Let the search dialog handle its own keys.
+      if (searchOpen) return;
 
       if (key === "escape") {
         onEscape?.();
@@ -91,8 +108,10 @@ function useKeyboardShortcuts({
     onToggleSidebar,
     onFocusComposer,
     onToggleShortcuts,
+    onToggleSearch,
     onEscape,
     shortcutsOpen,
+    searchOpen,
     mobileSidebarOpen,
   ]);
 }

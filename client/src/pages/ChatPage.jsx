@@ -29,6 +29,7 @@ import { AI_CONFIG } from "../config/ai";
 import { getApiErrorMessage } from "../utils/apiErrors";
 import { reconcileMessages } from "../utils/reconcileMessages";
 import { createConversationTitle } from "../utils/conversationTitle";
+import ConversationSearch from "../components/ConversationSearch";
 
 function ChatPage() {
   // Conversation navigation
@@ -115,6 +116,9 @@ function ChatPage() {
     });
 
   const [mobileSidebarOpen, setMobileSidebarOpen] =
+    useState(false);
+
+  const [searchOpen, setSearchOpen] =
     useState(false);
 
   // Component lifecycle
@@ -832,12 +836,40 @@ function ChatPage() {
     }
   }
 
+  function openSearch() {
+  if (
+    isLoading ||
+    isRecovering ||
+    abortControllerRef.current ||
+    recoveryControllerRef.current
+  ) {
+    return;
+  }
+
+  setMobileSidebarOpen(false);
+  setShortcutsOpen(false);
+  setSearchOpen(true);
+}
+
+function closeSearch() {
+  setSearchOpen(false);
+}
+
+function toggleSearch() {
+  if (searchOpen) {
+    closeSearch();
+  } else {
+    openSearch();
+  }
+}
+
   // Keyboard shortcuts modal
 
   function openShortcuts() {
-    setMobileSidebarOpen(false);
-    setShortcutsOpen(true);
-  }
+  setMobileSidebarOpen(false);
+  setSearchOpen(false);
+  setShortcutsOpen(true);
+}
 
   function closeShortcuts() {
     setShortcutsOpen(false);
@@ -887,6 +919,9 @@ function ChatPage() {
     onNewChat: startNewChat,
 
     onToggleSidebar: toggleSidebar,
+    onToggleSearch: toggleSearch,
+
+    searchOpen,
 
     onFocusComposer: () => {
       if (isMobile && mobileSidebarOpen) {
@@ -947,6 +982,7 @@ function ChatPage() {
           openingConversationId={
             openingConversationId
           }
+          onOpenSearch={openSearch}
         />
       )}
 
@@ -982,6 +1018,17 @@ function ChatPage() {
       <div className="server-status">
         {serverStatus}
       </div>
+
+      {searchOpen && (
+        <ConversationSearch
+          conversations={conversations}
+          activeConversationId={conversationId}
+          historyLoading={historyLoading}
+          historyError={historyError}
+          onSelectConversation={openConversation}
+          onClose={closeSearch}
+        />
+      )}
 
       {/* Keyboard shortcuts dialog */}
 

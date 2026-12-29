@@ -26,7 +26,6 @@ import AccountMenu from "./account/AccountMenu";
 import { groupConversations } from "../utils/groupConversations";
 
 const navigationItems = [
-  { label: "Search chats", icon: Search },
   { label: "Explore", icon: Compass },
   { label: "Workspaces", icon: Layers },
   { label: "Assistants", icon: Bot },
@@ -47,6 +46,7 @@ function Sidebar({
   onRefreshHistory,
   onSelectConversation,
   openingConversationId,
+  onOpenSearch,
 }) {
   const sidebarRef = useRef(null);
 
@@ -122,6 +122,27 @@ function Sidebar({
       {/* Main navigation */}
 
       <nav className="sidebar-nav">
+        <button
+  type="button"
+  className="nav-item"
+  onClick={onOpenSearch}
+  disabled={isLoading}
+  aria-label="Search chats"
+  aria-haspopup="dialog"
+  title={`Search chats (${modifierKey} + K)`}
+>
+  <Search size={18} />
+
+  {!collapsed && (
+    <>
+      <span>Search chats</span>
+
+      <kbd className="sidebar-shortcut-key">
+        {modifierKey} K
+      </kbd>
+    </>
+  )}
+</button>
         {navigationItems.map((item) => {
           const Icon = item.icon;
 
