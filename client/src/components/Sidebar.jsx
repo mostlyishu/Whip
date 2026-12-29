@@ -13,6 +13,7 @@ import {
   Keyboard,
   X,
   LoaderCircle,
+  Pin,
 } from "lucide-react";
 
 import "../styles/sidebar.css";
@@ -21,6 +22,8 @@ import BrandMark from "./ui/BrandMark";
 import useFocusTrap from "../hooks/useFocusTrap";
 import { modifierKey } from "../config/shortcuts";
 import AccountMenu from "./account/AccountMenu";
+
+import { groupConversations } from "../utils/groupConversations";
 
 const navigationItems = [
   { label: "Search chats", icon: Search },
@@ -45,6 +48,13 @@ function Sidebar({
   onSelectConversation,
   openingConversationId,
 }) {
+  const sidebarRef = useRef(null);
+
+  useFocusTrap(sidebarRef, isMobile);
+
+  const historyGroups =
+    groupConversations(conversations);
+
   const ToggleIcon = isMobile
     ? X
     : collapsed
@@ -56,10 +66,6 @@ function Sidebar({
     : collapsed
       ? "Expand sidebar"
       : "Collapse sidebar";
-
-  const sidebarRef = useRef(null);
-
-  useFocusTrap(sidebarRef, isMobile);
 
   return (
     <aside
@@ -140,18 +146,16 @@ function Sidebar({
 
       <div className="sidebar-divider" />
 
-      {/* Conversation history */}
+      {/* Grouped conversation history */}
 
       {!collapsed && (
         <section
           className="sidebar-history"
-          aria-label="Recent chats"
+          aria-label="Conversation history"
         >
           <h3 className="sidebar-label">
             Recent chats
           </h3>
-
-          {/* Loading state */}
 
           {historyLoading &&
             conversations.length === 0 && (
@@ -162,8 +166,6 @@ function Sidebar({
                 Loading conversations...
               </div>
             )}
-
-          {/* Error state */}
 
           {historyError && (
             <div className="history-status">
@@ -181,8 +183,6 @@ function Sidebar({
             </div>
           )}
 
-          {/* Empty state */}
-
           {!historyLoading &&
             !historyError &&
             conversations.length === 0 && (
@@ -191,46 +191,82 @@ function Sidebar({
               </div>
             )}
 
-          {/* Saved conversations */}
+          {historyGroups.map((group) => (
+            <div
+              className="history-group"
+              key={group.id}
+            >
+              <h4 className="history-group-label">
+                {group.label}
+              </h4>
 
-          {conversations.map((conversation) => {
-            const isActive =
-              conversation.id === activeConversationId;
+              <div className="history-group-items">
+                {group.conversations.map(
+                  (conversation) => {
+                    const isActive =
+                      conversation.id ===
+                      activeConversationId;
 
-            const isOpening =
-              conversation.id === openingConversationId;
+                    const isOpening =
+                      conversation.id ===
+                      openingConversationId;
 
-            return (
-              <button
-                type="button"
-                key={conversation.id}
-                className={`history-item ${isActive ? "active" : ""
-                  }`}
-                onClick={() =>
-                  onSelectConversation(conversation.id)
-                }
-                disabled={isLoading || isOpening}
-                aria-current={isActive ? true : undefined}
-                aria-busy={isOpening}
-                title={
-                  conversation.title || "Untitled chat"
-                }
-              >
-                {isOpening ? (
-                  <LoaderCircle
-                    size={16}
-                    className="history-spinner"
-                  />
-                ) : (
-                  <MessageSquare size={16} />
+                    return (
+                      <button
+                        type="button"
+                        key={conversation.id}
+                        className={`history-item ${
+                          isActive ? "active" : ""
+                        }`}
+                        onClick={() =>
+                          onSelectConversation(
+                            conversation.id
+                          )
+                        }
+                        disabled={
+                          isLoading || isOpening
+                        }
+                        aria-current={
+                          isActive
+                            ? "page"
+                            : undefined
+                        }
+                        aria-busy={isOpening}
+                        title={
+                          conversation.title ||
+                          "Untitled chat"
+                        }
+                      >
+                        {isOpening ? (
+                          <LoaderCircle
+                            size={16}
+                            className="history-spinner"
+                            aria-hidden="true"
+                          />
+                        ) : conversation.is_pinned ? (
+                          <Pin
+                            size={15}
+                            className="history-pin-icon"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <MessageSquare
+                            size={16}
+                            aria-hidden="true"
+                          />
+                        )}
+
+                        <span className="history-item-title">
+                          {conversation.title ||
+                            "Untitled chat"}
+                        </span>
+                      </button>
+                    );
+                  }
                 )}
-
-                <span className="history-item-title">
-                  {conversation.title || "Untitled chat"}
-                </span>
-              </button>
-            );
-          })}
+              </div>
+            </div>
+          ))}
         </section>
       )}
 

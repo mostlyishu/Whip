@@ -416,3 +416,43 @@ button.history-item:disabled {
     animation: none;
   }
 }
+/* Conversation history groups */
+
+.history-group {
+  margin-bottom: var(--space-4);
+}
+
+.history-group-label {
+  margin: 0 0 6px;
+  padding: 0 10px;
+
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.history-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.history-group .history-item {
+  min-height: 36px;
+  padding: 9px 10px;
+  gap: 10px;
+  border-radius: var(--radius-md);
+}
+
+.history-item .history-pin-icon {
+  color: var(--accent);
+}
+
+/* Refined history scrollbar */
+
+.sidebar-history {
+  scrollbar-width: thin;
+  scrollbar-color:
+    var(--border-default) transparent;
+}
