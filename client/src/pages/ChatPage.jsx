@@ -11,11 +11,13 @@ import "../App.css";
 import Sidebar from "../components/Sidebar";
 import ChatArea from "../components/ChatArea";
 import KeyboardShortcuts from "../components/KeyboardShortcuts";
+import RenameConversationDialog from "../components/RenameConversationDialog";
 
 import {
   checkServer,
   createConversation,
   streamPersistentMessage,
+  updateConversation,
 } from "../services/api";
 
 import { fetchStoredMessages } from "../services/conversationSync";
@@ -65,6 +67,9 @@ function ChatPage() {
   const [shortcutsOpen, setShortcutsOpen] =
     useState(false);
 
+  const [renamingConversation, setRenamingConversation] =
+  useState(null);
+
   // Derived conversation loading state
 
   const isOpeningConversation =
@@ -80,11 +85,12 @@ function ChatPage() {
   // Conversation history
 
   const {
-    conversations,
-    isLoading: historyLoading,
-    error: historyError,
-    refreshHistory,
-  } = useConversationHistory();
+  conversations,
+  isLoading: historyLoading,
+  error: historyError,
+  refreshHistory,
+  applyConversationUpdate,
+} = useConversationHistory();
 
   // Controllers
 
@@ -863,6 +869,45 @@ function toggleSearch() {
   }
 }
 
+function openRenameConversation(conversation) {
+  if (
+    isLoading ||
+    isRecovering ||
+    abortControllerRef.current ||
+    recoveryControllerRef.current
+  ) {
+    return;
+  }
+
+  setMobileSidebarOpen(false);
+  setSearchOpen(false);
+  setShortcutsOpen(false);
+
+  setRenamingConversation(conversation);
+}
+
+function closeRenameConversation() {
+  setRenamingConversation(null);
+}
+
+async function renameConversation(
+  conversationId,
+  title
+) {
+  const updatedConversation =
+    await updateConversation(
+      conversationId,
+      { title },
+      {
+        signal: AbortSignal.timeout(15000),
+      }
+    );
+
+  applyConversationUpdate(updatedConversation);
+
+  refreshHistory();
+}
+
   // Keyboard shortcuts modal
 
   function openShortcuts() {
@@ -983,6 +1028,7 @@ function toggleSearch() {
             openingConversationId
           }
           onOpenSearch={openSearch}
+          onRenameConversation={openRenameConversation}
         />
       )}
 
@@ -1027,6 +1073,15 @@ function toggleSearch() {
           historyError={historyError}
           onSelectConversation={openConversation}
           onClose={closeSearch}
+        />
+      )}
+
+      {renamingConversation && (
+        <RenameConversationDialog
+          key={renamingConversation.id}
+          conversation={renamingConversation}
+          onSave={renameConversation}
+          onClose={closeRenameConversation}
         />
       )}
 

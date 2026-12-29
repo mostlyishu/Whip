@@ -428,3 +428,28 @@ export async function getGenerationStatus(
   return data.status;
 }
 
+export async function updateConversation(
+  conversationId,
+  updates,
+  { signal } = {}
+) {
+  const headers = await getAuthHeaders();
+
+  const response = await apiFetch(
+    `${API_URL}/api/conversations/${encodeURIComponent(conversationId)}`,
+    {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify(updates),
+      signal,
+    }
+  );
+
+  if (!response.ok) {
+    await handleResponseError(response);
+  }
+
+  const data = await response.json();
+
+  return data.conversation;
+}

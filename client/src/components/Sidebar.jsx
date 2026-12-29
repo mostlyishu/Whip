@@ -17,13 +17,14 @@ import {
 } from "lucide-react";
 
 import "../styles/sidebar.css";
+import "../styles/conversation-actions.css";
 
 import BrandMark from "./ui/BrandMark";
 import useFocusTrap from "../hooks/useFocusTrap";
 import { modifierKey } from "../config/shortcuts";
 import AccountMenu from "./account/AccountMenu";
-
 import { groupConversations } from "../utils/groupConversations";
+import ConversationActions from "./ConversationActions";
 
 const navigationItems = [
   { label: "Explore", icon: Compass },
@@ -47,6 +48,7 @@ function Sidebar({
   onSelectConversation,
   openingConversationId,
   onOpenSearch,
+  onRenameConversation,
 }) {
   const sidebarRef = useRef(null);
 
@@ -123,26 +125,27 @@ function Sidebar({
 
       <nav className="sidebar-nav">
         <button
-  type="button"
-  className="nav-item"
-  onClick={onOpenSearch}
-  disabled={isLoading}
-  aria-label="Search chats"
-  aria-haspopup="dialog"
-  title={`Search chats (${modifierKey} + K)`}
->
-  <Search size={18} />
+          type="button"
+          className="nav-item"
+          onClick={onOpenSearch}
+          disabled={isLoading}
+          aria-label="Search chats"
+          aria-haspopup="dialog"
+          title={`Search chats (${modifierKey} + K)`}
+        >
+          <Search size={18} />
 
-  {!collapsed && (
-    <>
-      <span>Search chats</span>
+          {!collapsed && (
+            <>
+              <span>Search chats</span>
 
-      <kbd className="sidebar-shortcut-key">
-        {modifierKey} K
-      </kbd>
-    </>
-  )}
-</button>
+              <kbd className="sidebar-shortcut-key">
+                {modifierKey} K
+              </kbd>
+            </>
+          )}
+        </button>
+
         {navigationItems.map((item) => {
           const Icon = item.icon;
 
@@ -233,55 +236,67 @@ function Sidebar({
                       openingConversationId;
 
                     return (
-                      <button
-                        type="button"
+                      <div
+                        className="history-row"
                         key={conversation.id}
-                        className={`history-item ${
-                          isActive ? "active" : ""
-                        }`}
-                        onClick={() =>
-                          onSelectConversation(
-                            conversation.id
-                          )
-                        }
-                        disabled={
-                          isLoading || isOpening
-                        }
-                        aria-current={
-                          isActive
-                            ? "page"
-                            : undefined
-                        }
-                        aria-busy={isOpening}
-                        title={
-                          conversation.title ||
-                          "Untitled chat"
-                        }
                       >
-                        {isOpening ? (
-                          <LoaderCircle
-                            size={16}
-                            className="history-spinner"
-                            aria-hidden="true"
-                          />
-                        ) : conversation.is_pinned ? (
-                          <Pin
-                            size={15}
-                            className="history-pin-icon"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <MessageSquare
-                            size={16}
-                            aria-hidden="true"
-                          />
-                        )}
+                        <button
+                          type="button"
+                          className={`history-item ${
+                            isActive ? "active" : ""
+                          }`}
+                          onClick={() =>
+                            onSelectConversation(
+                              conversation.id
+                            )
+                          }
+                          disabled={
+                            isLoading || isOpening
+                          }
+                          aria-current={
+                            isActive
+                              ? "page"
+                              : undefined
+                          }
+                          aria-busy={isOpening}
+                          title={
+                            conversation.title ||
+                            "Untitled chat"
+                          }
+                        >
+                          {isOpening ? (
+                            <LoaderCircle
+                              size={16}
+                              className="history-spinner"
+                              aria-hidden="true"
+                            />
+                          ) : conversation.is_pinned ? (
+                            <Pin
+                              size={15}
+                              className="history-pin-icon"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <MessageSquare
+                              size={16}
+                              aria-hidden="true"
+                            />
+                          )}
 
-                        <span className="history-item-title">
-                          {conversation.title ||
-                            "Untitled chat"}
-                        </span>
-                      </button>
+                          <span className="history-item-title">
+                            {conversation.title ||
+                              "Untitled chat"}
+                          </span>
+                        </button>
+
+                        <ConversationActions
+                          conversation={conversation}
+                          onRename={onRenameConversation}
+                          disabled={
+                            isLoading || isOpening
+                          }
+                        />
+                      </div>
                     );
                   }
                 )}

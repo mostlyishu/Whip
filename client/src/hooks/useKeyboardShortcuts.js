@@ -11,9 +11,11 @@ function useKeyboardShortcuts({
   shortcutsOpen,
   searchOpen,
   mobileSidebarOpen,
+  renameOpen,
 }) {
   useEffect(() => {
     function handleKeyDown(event) {
+      if (renameOpen) return;
       if (
         event.repeat ||
         event.isComposing ||
@@ -113,6 +115,7 @@ function useKeyboardShortcuts({
     shortcutsOpen,
     searchOpen,
     mobileSidebarOpen,
+    renameOpen,
   ]);
 }
 

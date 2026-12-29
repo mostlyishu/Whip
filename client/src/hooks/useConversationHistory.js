@@ -25,6 +25,22 @@ function useConversationHistory() {
     setRevision((current) => current + 1);
   }, []);
 
+  const applyConversationUpdate = useCallback(
+    (updatedConversation) => {
+      setHistory((current) => ({
+        ...current,
+
+        conversations: current.conversations.map(
+          (conversation) =>
+            conversation.id === updatedConversation.id
+              ? updatedConversation
+              : conversation
+        ),
+      }));
+    },
+    []
+  );
+
   useEffect(() => {
     const controller = new AbortController();
 
@@ -77,6 +93,7 @@ function useConversationHistory() {
   return {
     ...history,
     refreshHistory,
+    applyConversationUpdate,
   };
 }
 
