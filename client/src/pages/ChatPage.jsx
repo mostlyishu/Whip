@@ -28,6 +28,7 @@ import useConversationHistory from "../hooks/useConversationHistory";
 import { AI_CONFIG } from "../config/ai";
 import { getApiErrorMessage } from "../utils/apiErrors";
 import { reconcileMessages } from "../utils/reconcileMessages";
+import { createConversationTitle } from "../utils/conversationTitle";
 
 function ChatPage() {
   // Conversation navigation
@@ -463,6 +464,7 @@ function ChatPage() {
       if (!activeConversationId) {
         const conversation =
           await createConversation({
+            title: createConversationTitle(content),
             signal: controller.signal,
           });
 
