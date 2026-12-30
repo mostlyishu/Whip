@@ -472,3 +472,48 @@ export async function deleteConversation(
     await handleResponseError(response);
   }
 }
+export async function searchStoredConversations(
+  query,
+  {
+    limit = 25,
+    offset = 0,
+    signal,
+  } = {}
+) {
+  const headers = await getAuthHeaders();
+
+  const response = await apiFetch(
+    `${API_URL}/api/conversations/search`,
+    {
+      method: "POST",
+
+      headers,
+
+      body: JSON.stringify({
+        query,
+        limit,
+        offset,
+      }),
+
+      signal,
+    }
+  );
+
+  if (!response.ok) {
+    await handleResponseError(response);
+  }
+
+  const data = await response.json();
+
+  if (
+    data.success !== true ||
+    !Array.isArray(data.results) ||
+    typeof data.pagination?.hasMore !== "boolean"
+  ) {
+    throw new Error(
+      "Invalid conversation search response."
+    );
+  }
+
+  return data;
+}

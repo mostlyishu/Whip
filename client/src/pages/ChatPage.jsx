@@ -1339,6 +1339,7 @@ async function deleteSavedConversation(
           activeConversationId={conversationId}
           historyLoading={historyLoading}
           historyError={historyError}
+          onRefreshHistory={refreshHistory}
           onSelectConversation={openConversation}
           onClose={closeSearch}
         />

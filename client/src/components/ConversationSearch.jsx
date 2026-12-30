@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+} from "react";
 
 import {
   Search,
@@ -6,33 +9,89 @@ import {
   MessageSquare,
   ArrowUpRight,
   LoaderCircle,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
+import useConversationSearch from "../hooks/useConversationSearch";
+
 import {
-  searchConversations,
   highlightTitle,
   getConversationTitle,
 } from "../utils/searchConversations";
 
 import "../styles/conversation-search.css";
 
+function HighlightedText({
+  text,
+  query,
+}) {
+  const parts = highlightTitle(
+    text,
+    query
+  );
+
+  return parts.map(
+    (part, index) =>
+      part.match ? (
+        <mark key={index}>
+          {part.text}
+        </mark>
+      ) : (
+        <span key={index}>
+          {part.text}
+        </span>
+      )
+  );
+}
+
 function ConversationSearch({
   conversations = [],
   activeConversationId,
   historyLoading,
   historyError,
+  onRefreshHistory,
   onSelectConversation,
   onClose,
 }) {
   const dialogRef = useRef(null);
   const inputRef = useRef(null);
 
-  const [query, setQuery] = useState("");
+  const {
+    query,
+    updateQuery,
 
-  const results = searchConversations(
-    conversations,
-    query
-  );
+    canSearch,
+    isSearching,
+
+    results: searchResults,
+    error: searchError,
+
+    hasMore,
+    offset,
+    page,
+
+    retry,
+    nextPage,
+    previousPage,
+  } = useConversationSearch();
+
+  const isBlank = !query.trim();
+
+  const results = isBlank
+    ? conversations
+    : searchResults;
+
+  const isLoading = isBlank
+    ? historyLoading
+    : isSearching;
+
+  const error = isBlank
+    ? historyError
+    : searchError;
+
+  const showMinimumQuery =
+    !isBlank && !canSearch;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -50,17 +109,21 @@ function ConversationSearch({
 
   function handleCancel(event) {
     event.preventDefault();
+
     onClose();
   }
 
   function handleBackdropClick(event) {
-    if (event.target === event.currentTarget) {
+    if (
+      event.target === event.currentTarget
+    ) {
       onClose();
     }
   }
 
   function selectConversation(id) {
     onClose();
+
     onSelectConversation(id);
   }
 
@@ -68,12 +131,47 @@ function ConversationSearch({
     if (
       event.key === "Enter" &&
       !event.nativeEvent.isComposing &&
+      !isLoading &&
       results.length > 0
     ) {
       event.preventDefault();
 
-      selectConversation(results[0].id);
+      selectConversation(
+        results[0].id
+      );
     }
+  }
+
+  function handleRetry() {
+    if (isBlank) {
+      onRefreshHistory?.();
+    } else {
+      retry();
+    }
+  }
+
+  function getResultsLabel() {
+    if (isBlank) {
+      return "Recent chats";
+    }
+
+    if (showMinimumQuery) {
+      return "Enter at least 2 characters";
+    }
+
+    if (isSearching) {
+      return "Searching...";
+    }
+
+    if (searchError) {
+      return "Search unavailable";
+    }
+
+    return `${results.length} ${
+      results.length === 1
+        ? "result"
+        : "results"
+    } on this page`;
   }
 
   return (
@@ -107,13 +205,13 @@ function ConversationSearch({
           <input
             ref={inputRef}
             type="text"
-            placeholder="Search conversation titles..."
-            aria-label="Search conversation titles"
+            placeholder="Search titles and messages..."
+            aria-label="Search conversation titles and messages"
             autoComplete="off"
             maxLength={200}
             value={query}
             onChange={(event) =>
-              setQuery(event.target.value)
+              updateQuery(event.target.value)
             }
             onKeyDown={handleSearchKeyDown}
           />
@@ -124,7 +222,8 @@ function ConversationSearch({
               className="icon-button"
               aria-label="Clear search"
               onClick={() => {
-                setQuery("");
+                updateQuery("");
+
                 inputRef.current?.focus();
               }}
             >
@@ -137,61 +236,79 @@ function ConversationSearch({
           className="chat-search-label"
           role="status"
         >
-          {query.trim()
-            ? `${results.length} matching ${
-                results.length === 1
-                  ? "conversation"
-                  : "conversations"
-              }`
-            : "Recent chats"}
+          {getResultsLabel()}
         </div>
 
-        <div className="chat-search-results">
-          {historyLoading && (
+        <div
+          className="chat-search-results"
+          aria-busy={Boolean(isLoading)}
+        >
+          {isLoading && (
             <div className="chat-search-state">
               <LoaderCircle
-                size={22}
+                size={24}
                 className="chat-search-spinner"
               />
 
-              <p>Loading conversations...</p>
+              <p>
+                {isBlank
+                  ? "Loading conversations..."
+                  : "Searching your chats..."}
+              </p>
             </div>
           )}
 
-          {!historyLoading && historyError && (
+          {!isLoading && error && (
             <div className="chat-search-state">
-              <p>Unable to load chat history.</p>
+              <p role="alert">{error}</p>
+
+              <button
+                type="button"
+                className="rename-cancel-button"
+                onClick={handleRetry}
+              >
+                Try again
+              </button>
             </div>
           )}
 
-          {!historyLoading &&
-            !historyError &&
+          {showMinimumQuery && (
+            <div className="chat-search-state">
+              <Search size={28} />
+
+              <p>
+                Type a little more to search
+                your conversations.
+              </p>
+            </div>
+          )}
+
+          {!isLoading &&
+            !error &&
+            !showMinimumQuery &&
             results.length === 0 && (
               <div className="chat-search-state">
                 <Search size={28} />
 
                 <h3>
-                  {query.trim()
-                    ? "No matching chats"
-                    : "No conversations yet"}
+                  {isBlank
+                    ? "No conversations yet"
+                    : "No matching chats"}
                 </h3>
 
                 <p>
-                  {query.trim()
-                    ? "Try a different search."
-                    : "Start a conversation with Whip."}
+                  {isBlank
+                    ? "Start a conversation with Whip."
+                    : "Try a different search or page."}
                 </p>
               </div>
             )}
 
           {results.map((conversation) => {
             const title =
-              getConversationTitle(conversation);
-
-            const parts = highlightTitle(
-              title,
-              query
-            );
+              getConversationTitle(
+                conversation
+              );
 
             const isActive =
               conversation.id ===
@@ -205,37 +322,93 @@ function ConversationSearch({
                   isActive ? "active" : ""
                 }`}
                 onClick={() =>
-                  selectConversation(conversation.id)
+                  selectConversation(
+                    conversation.id
+                  )
                 }
                 aria-current={
-                  isActive ? "true" : undefined
+                  isActive
+                    ? "true"
+                    : undefined
                 }
                 title={title}
               >
-                <MessageSquare size={17} />
+                <MessageSquare
+                  size={17}
+                  aria-hidden="true"
+                />
 
-                <span className="chat-search-result-title">
-                  {parts.map((part, index) =>
-                    part.match ? (
-                      <mark key={index}>
-                        {part.text}
-                      </mark>
-                    ) : (
-                      <span key={index}>
-                        {part.text}
+                <div className="chat-search-result-content">
+                  <span className="chat-search-result-title">
+                    <HighlightedText
+                      text={title}
+                      query={query}
+                    />
+                  </span>
+
+                  {!isBlank &&
+                    conversation.snippet && (
+                      <span className="chat-search-result-snippet">
+                        <HighlightedText
+                          text={conversation.snippet}
+                          query={query}
+                        />
                       </span>
-                    )
+                    )}
+
+                  {!isBlank && (
+                    <span className="chat-search-match-type">
+                      {conversation.match_type ===
+                      "title"
+                        ? "Title match"
+                        : "Message match"}
+                    </span>
                   )}
-                </span>
+                </div>
 
                 <ArrowUpRight
                   size={16}
                   className="chat-search-arrow"
+                  aria-hidden="true"
                 />
               </button>
             );
           })}
         </div>
+
+        {!isBlank &&
+          canSearch &&
+          (offset > 0 || hasMore) && (
+            <div className="chat-search-pagination">
+              <button
+                type="button"
+                className="icon-button"
+                onClick={previousPage}
+                disabled={
+                  offset === 0 ||
+                  isSearching
+                }
+                aria-label="Previous search page"
+              >
+                <ChevronLeft size={18} />
+              </button>
+
+              <span>Page {page}</span>
+
+              <button
+                type="button"
+                className="icon-button"
+                onClick={nextPage}
+                disabled={
+                  !hasMore ||
+                  isSearching
+                }
+                aria-label="Next search page"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          )}
 
         <footer className="chat-search-footer">
           <span>

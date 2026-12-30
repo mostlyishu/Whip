@@ -84,3 +84,68 @@ test("does not mutate original conversations", () => {
 
   assert.deepEqual(conversations, original);
 });
+
+test("highlights matching text in a message snippet", () => {
+  assert.deepEqual(
+    highlightTitle(
+      "React makes React applications easier.",
+      "react"
+    ),
+    [
+      {
+        text: "React",
+        match: true,
+      },
+      {
+        text: " makes ",
+        match: false,
+      },
+      {
+        text: "React",
+        match: true,
+      },
+      {
+        text: " applications easier.",
+        match: false,
+      },
+    ]
+  );
+});
+
+test("highlights literal special characters", () => {
+  assert.deepEqual(
+    highlightTitle(
+      "Learning C++ programming",
+      "C++"
+    ),
+    [
+      {
+        text: "Learning ",
+        match: false,
+      },
+      {
+        text: "C++",
+        match: true,
+      },
+      {
+        text: " programming",
+        match: false,
+      },
+    ]
+  );
+});
+
+test("preserves unmatched message snippets", () => {
+  assert.deepEqual(
+    highlightTitle(
+      "Learning frontend development",
+      "Python"
+    ),
+    [
+      {
+        text: "Learning frontend development",
+        match: false,
+      },
+    ]
+  );
+});
