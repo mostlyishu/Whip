@@ -1,0 +1,247 @@
+.whip-orb-stage {
+  position: relative;
+  isolation: isolate;
+
+  width: 144px;
+  height: 144px;
+
+  display: grid;
+  place-items: center;
+
+  margin: 0 auto 22px;
+
+  flex-shrink: 0;
+
+  animation: whip-orb-enter 850ms
+    cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+/* Ambient illumination */
+
+.whip-orb-halo {
+  position: absolute;
+  inset: -24px;
+
+  border-radius: 50%;
+
+  background: radial-gradient(
+    circle,
+    rgba(187, 242, 58, 0.09),
+    rgba(170, 176, 196, 0.06) 35%,
+    transparent 70%
+  );
+
+  pointer-events: none;
+}
+
+/* Glass sphere */
+
+.whip-orb-core {
+  position: relative;
+  z-index: 2;
+
+  width: 94px;
+  height: 94px;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 50%;
+  overflow: hidden;
+
+  background:
+    radial-gradient(
+      circle at 30% 20%,
+      rgba(243, 244, 246, 0.32),
+      transparent 42%
+    ),
+    radial-gradient(
+      circle at 70% 80%,
+      rgba(187, 242, 58, 0.12),
+      transparent 40%
+    ),
+    linear-gradient(
+      145deg,
+      #434852,
+      #171b23 48%,
+      #06080c 85%
+    );
+
+  border: 1px solid rgba(170, 176, 196, 0.5);
+
+  box-shadow:
+    inset 0 1px 4px rgba(255, 255, 255, 0.24),
+    inset 0 -8px 20px rgba(0, 0, 0, 0.5),
+    0 0 32px rgba(170, 176, 196, 0.12),
+    0 12px 30px rgba(0, 0, 0, 0.5);
+
+  transition:
+    transform 350ms cubic-bezier(0.2, 0.75, 0.25, 1),
+    box-shadow 350ms ease;
+}
+
+/* Silver reflection */
+
+.whip-orb-reflection {
+  position: absolute;
+
+  top: 5px;
+  left: 17%;
+  right: 17%;
+  height: 42%;
+
+  border-radius: 50%;
+
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.17),
+    transparent
+  );
+
+  pointer-events: none;
+}
+
+/* Existing Whip brand */
+
+.whip-orb-logo {
+  position: relative;
+  z-index: 3;
+
+  display: grid;
+  place-items: center;
+
+  color: var(--brand-lime);
+
+  filter: drop-shadow(
+    0 0 12px rgba(187, 242, 58, 0.3)
+  );
+}
+
+/* Orbital rings */
+
+.whip-orb-ring {
+  position: absolute;
+
+  inset: 34px 1px;
+
+  border: 1px solid rgba(170, 176, 196, 0.35);
+  border-radius: 50%;
+
+  pointer-events: none;
+}
+
+.whip-orb-ring-back {
+  z-index: 1;
+
+  transform: rotate(28deg);
+
+  box-shadow:
+    0 0 14px rgba(170, 176, 196, 0.1);
+}
+
+.whip-orb-ring-front {
+  z-index: 4;
+
+  transform: rotate(-28deg);
+
+  border-top-color: rgba(170, 176, 196, 0.08);
+  border-bottom-color: rgba(187, 242, 58, 0.6);
+
+  animation: whip-orbit-arrive 3.5s
+    cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+/* Moving lime highlight */
+
+.whip-orb-light {
+  position: absolute;
+
+  right: 13%;
+  bottom: 6%;
+
+  width: 6px;
+  height: 6px;
+
+  border-radius: 50%;
+
+  background: var(--brand-lime);
+
+  box-shadow:
+    0 0 8px var(--brand-lime),
+    0 0 18px rgba(187, 242, 58, 0.5);
+}
+
+/* Desktop interaction */
+
+@media (hover: hover) and (pointer: fine) {
+  .whip-orb-stage:hover .whip-orb-core {
+    transform: scale(1.07);
+
+    box-shadow:
+      inset 0 1px 4px rgba(255, 255, 255, 0.24),
+      0 0 36px rgba(187, 242, 58, 0.15),
+      0 12px 30px rgba(0, 0, 0, 0.5);
+  }
+}
+
+/* Signature entrance */
+
+@keyframes whip-orb-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.85);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes whip-orbit-arrive {
+  from {
+    opacity: 0;
+    transform: rotate(-95deg) scale(0.85);
+  }
+
+  to {
+    opacity: 1;
+    transform: rotate(-28deg) scale(1);
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+  .whip-orb-stage {
+    width: 118px;
+    height: 118px;
+    margin-bottom: 16px;
+  }
+
+  .whip-orb-core {
+    width: 78px;
+    height: 78px;
+  }
+
+  .whip-orb-ring {
+    inset: 28px 1px;
+  }
+}
+
+/* Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .whip-orb-stage,
+  .whip-orb-ring-front {
+    animation: none;
+  }
+
+  .whip-orb-core {
+    transition: none;
+  }
+
+  .whip-orb-stage:hover .whip-orb-core {
+    transform: none;
+  }
+}

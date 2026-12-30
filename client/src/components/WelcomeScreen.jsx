@@ -7,6 +7,7 @@ import {
 import BrandMark from "./ui/BrandMark";
 
 import "../styles/welcome.css";
+import WhipOrb from "./ui/WhipOrb";
 
 const suggestions = [
   {
@@ -32,9 +33,7 @@ const suggestions = [
 function WelcomeScreen({ children, onSuggestion }) {
   return (
     <div className="welcome-screen">
-   <div className="welcome-brand">
-  <BrandMark size={42} />
-   </div>
+   <WhipOrb />
 
       <h1>What are we building today?</h1>
 

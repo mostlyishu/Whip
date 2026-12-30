@@ -7,6 +7,8 @@ import {
 import { useSearchParams } from "react-router-dom";
 
 import "../App.css";
+import "../styles/glass.css";
+import "../styles/welcome-atmosphere.css";
 
 import Sidebar from "../components/Sidebar";
 import ChatArea from "../components/ChatArea";
@@ -1247,7 +1249,13 @@ async function deleteSavedConversation(
   });
 
   return (
-    <div className="app">
+    <div
+  className={`app whip-glass-app ${
+    messages.length === 0
+      ? "whip-welcome-mode"
+      : ""
+  }`}
+>
       {/* Mobile navigation overlay */}
 
       {isMobile && mobileSidebarOpen && (
