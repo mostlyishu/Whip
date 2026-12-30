@@ -18,6 +18,7 @@ import {
   createConversation,
   streamPersistentMessage,
   updateConversation,
+  deleteConversation,
 } from "../services/api";
 
 import { fetchStoredMessages } from "../services/conversationSync";
@@ -33,6 +34,7 @@ import { reconcileMessages } from "../utils/reconcileMessages";
 import { createConversationTitle } from "../utils/conversationTitle";
 import ConversationSearch from "../components/ConversationSearch";
 import ArchivedConversationsDialog from "../components/ArchivedConversationsDialog";
+import DeleteConversationDialog from "../components/DeleteConversationDialog";
 
 function ChatPage() {
   // Conversation navigation
@@ -85,12 +87,13 @@ function ChatPage() {
 
   // Conversation history
 
-  const {
+const {
   conversations,
   isLoading: historyLoading,
   error: historyError,
   refreshHistory,
   applyConversationUpdate,
+  removeConversation,
 } = useConversationHistory();
 
   // Controllers
@@ -150,6 +153,13 @@ const [archiveError, setArchiveError] =
   useState(null);
 
 const archiveRequestRef = useRef(false);
+const [
+  deletingConversation,
+  setDeletingConversation,
+] = useState(null);
+
+const [archiveRevision, setArchiveRevision] =
+  useState(0);
 
   // Component lifecycle
 
@@ -1069,6 +1079,90 @@ function closeArchives() {
   setArchivesOpen(false);
 }
 
+function openDeleteConversation(conversation) {
+  if (
+    isLoading ||
+    isRecovering ||
+    isOpeningConversation ||
+    abortControllerRef.current ||
+    recoveryControllerRef.current ||
+    pinRequestRef.current ||
+    archiveRequestRef.current
+  ) {
+    return;
+  }
+
+  setMobileSidebarOpen(false);
+  setSearchOpen(false);
+  setShortcutsOpen(false);
+
+  setDeletingConversation(conversation);
+}
+
+function closeDeleteConversation() {
+  setDeletingConversation(null);
+}
+async function deleteSavedConversation(
+  conversationId
+) {
+  if (
+    abortControllerRef.current ||
+    recoveryControllerRef.current ||
+    pinRequestRef.current ||
+    archiveRequestRef.current
+  ) {
+    throw new Error(
+      "Another conversation action is in progress."
+    );
+  }
+
+  await deleteConversation(
+    conversationId,
+    {
+      signal: AbortSignal.timeout(15000),
+    }
+  );
+
+  removeConversation(conversationId);
+
+  // Check the current URL, not an older
+  // captured conversation ID.
+
+  const currentParams =
+    new URLSearchParams(
+      window.location.search
+    );
+
+  if (
+    currentParams.get("chat") ===
+    conversationId
+  ) {
+    conversationLoadControllerRef.current?.abort();
+
+    conversationLoadControllerRef.current = null;
+
+    setMessages([]);
+    setConversationId(null);
+    setConversationOpenError(null);
+
+    currentParams.delete("chat");
+
+    setSearchParams(
+      currentParams,
+      { replace: true }
+    );
+  }
+
+  setDeletingConversation(null);
+
+  if (archivesOpen) {
+    setArchiveRevision(
+      (current) => current + 1
+    );
+  }
+
+  refreshHistory();
+}
   // Keyboard shortcuts modal
 
   function openShortcuts() {
@@ -1126,6 +1220,7 @@ function closeArchives() {
 
     onToggleSidebar: toggleSidebar,
     onToggleSearch: toggleSearch,
+    deleteOpen: Boolean(deletingConversation),
 
     searchOpen,
 
@@ -1201,6 +1296,7 @@ function closeArchives() {
           archiveError={archiveError}
           onDismissArchiveError={() => setArchiveError(null)}
           onOpenArchives={openArchives}
+          onDeleteConversation={openDeleteConversation}
         />
       )}
 
@@ -1267,10 +1363,22 @@ function closeArchives() {
 
       {archivesOpen && (
         <ArchivedConversationsDialog
+          key={archiveRevision}
           onRestore={restoreConversation}
+          onDelete={openDeleteConversation}
           onClose={closeArchives}
         />
       )}
+
+      {deletingConversation && (
+        <DeleteConversationDialog
+          key={deletingConversation.id}
+          conversation={deletingConversation}
+          onConfirm={deleteSavedConversation}
+          onClose={closeDeleteConversation}
+        />
+      )}
+
     </div>
   );
 }

@@ -10,13 +10,21 @@ function useKeyboardShortcuts({
   onEscape,
   shortcutsOpen,
   searchOpen,
-  mobileSidebarOpen,
   renameOpen,
   archivesOpen,
+  deleteOpen,
+  mobileSidebarOpen,
 }) {
   useEffect(() => {
     function handleKeyDown(event) {
-      if (renameOpen || archivesOpen) return;
+      if (
+        renameOpen ||
+        archivesOpen ||
+        deleteOpen
+      ) {
+        return;
+      }
+
       if (
         event.repeat ||
         event.isComposing ||
@@ -31,6 +39,8 @@ function useKeyboardShortcuts({
         ? event.metaKey
         : event.ctrlKey;
 
+      // Search conversations
+
       if (
         modifier &&
         !event.shiftKey &&
@@ -39,17 +49,24 @@ function useKeyboardShortcuts({
         !shortcutsOpen
       ) {
         event.preventDefault();
+
         onToggleSearch?.();
+
         return;
       }
 
-      // Let the search dialog handle its own keys.
+      // Let search handle its own keyboard events.
+
       if (searchOpen) return;
+
+      // Escape
 
       if (key === "escape") {
         onEscape?.();
         return;
       }
+
+      // Keyboard shortcuts dialog
 
       if (
         modifier &&
@@ -58,11 +75,16 @@ function useKeyboardShortcuts({
         key === "/"
       ) {
         event.preventDefault();
+
         onToggleShortcuts?.();
+
         return;
       }
 
-      if (shortcutsOpen || mobileSidebarOpen) {
+      if (
+        shortcutsOpen ||
+        mobileSidebarOpen
+      ) {
         return;
       }
 
@@ -115,9 +137,10 @@ function useKeyboardShortcuts({
     onEscape,
     shortcutsOpen,
     searchOpen,
-    mobileSidebarOpen,
     renameOpen,
     archivesOpen,
+    deleteOpen,
+    mobileSidebarOpen,
   ]);
 }
 

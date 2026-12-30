@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  Trash2,
 } from "lucide-react";
 
 import { getConversations } from "../services/api";
@@ -24,6 +25,7 @@ const PAGE_SIZE = 25;
 
 function ArchivedConversationsDialog({
   onRestore,
+  onDelete,
   onClose,
 }) {
   const dialogRef = useRef(null);
@@ -168,6 +170,12 @@ function ArchivedConversationsDialog({
     }
   }
 
+  function handleDelete(conversation) {
+    if (restoringRef.current) return;
+
+    onDelete(conversation);
+  }
+
   const canGoNext =
     history.conversations.length === PAGE_SIZE;
 
@@ -224,7 +232,8 @@ function ArchivedConversationsDialog({
         </header>
 
         <p className="archived-description">
-          Restore conversations to your chat history.
+          Restore or permanently delete archived
+          conversations.
         </p>
 
         {restoreError && (
@@ -297,15 +306,23 @@ function ArchivedConversationsDialog({
                 className="archived-item"
                 key={conversation.id}
               >
-                <MessageSquare size={17} />
+                <MessageSquare
+                  size={17}
+                  aria-hidden="true"
+                />
 
                 <span
                   className="archived-item-title"
-                  title={conversation.title}
+                  title={
+                    conversation.title ||
+                    "Untitled chat"
+                  }
                 >
                   {conversation.title ||
                     "Untitled chat"}
                 </span>
+
+                {/* Restore conversation */}
 
                 <button
                   type="button"
@@ -335,6 +352,24 @@ function ArchivedConversationsDialog({
                       ? "Restoring..."
                       : "Restore"}
                   </span>
+                </button>
+
+                {/* Permanently delete conversation */}
+
+                <button
+                  type="button"
+                  className="icon-button archive-delete-button"
+                  onClick={() =>
+                    handleDelete(conversation)
+                  }
+                  disabled={isRestoring}
+                  aria-label={`Delete ${
+                    conversation.title ||
+                    "Untitled chat"
+                  }`}
+                  title="Delete permanently"
+                >
+                  <Trash2 size={17} />
                 </button>
               </div>
             )

@@ -97,11 +97,26 @@ const applyConversationUpdate = useCallback(
     return () => controller.abort();
   }, [revision]);
 
+  const removeConversation = useCallback(
+  (conversationId) => {
+    setHistory((current) => ({
+      ...current,
+
+      conversations:
+        current.conversations.filter(
+          (conversation) =>
+            conversation.id !== conversationId
+        ),
+    }));
+  },
+  []
+);
   return {
-    ...history,
-    refreshHistory,
-    applyConversationUpdate,
-  };
+  ...history,
+  refreshHistory,
+  applyConversationUpdate,
+  removeConversation,
+};
 }
 
 export default useConversationHistory;

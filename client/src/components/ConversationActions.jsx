@@ -11,6 +11,7 @@ import {
   Pin,
   PinOff,
   Archive,
+  Trash2,
   LoaderCircle,
 } from "lucide-react";
 
@@ -19,6 +20,7 @@ function ConversationActions({
   onRename,
   onTogglePin,
   onArchive,
+  onDelete,
   isPinning = false,
   isArchiving = false,
   disabled = false,
@@ -75,7 +77,7 @@ function ConversationActions({
       event.currentTarget.getBoundingClientRect();
 
     const menuWidth = 180;
-    const menuHeight = 152;
+    const menuHeight = 205;
 
     const left = Math.max(
       8,
@@ -85,32 +87,22 @@ function ConversationActions({
       )
     );
 
-    const top =
-      rect.bottom + menuHeight + 12 <
-      window.innerHeight
-        ? rect.bottom + 6
-        : Math.max(
-            8,
-            rect.top - menuHeight - 6
-          );
+    const top = Math.max(
+      8,
+      Math.min(
+        rect.bottom + 6,
+        window.innerHeight - menuHeight - 8
+      )
+    );
 
     menuRef.current.style.left = `${left}px`;
     menuRef.current.style.top = `${top}px`;
   }
 
-  function handleRename() {
+  function handleAction(action) {
     menuRef.current.hidePopover();
-    onRename(conversation);
-  }
 
-  function handlePin() {
-    menuRef.current.hidePopover();
-    onTogglePin(conversation);
-  }
-
-  function handleArchive() {
-    menuRef.current.hidePopover();
-    onArchive(conversation);
+    action(conversation);
   }
 
   return (
@@ -153,7 +145,9 @@ function ConversationActions({
         <button
           type="button"
           className="conversation-action-item"
-          onClick={handleRename}
+          onClick={() =>
+            handleAction(onRename)
+          }
           disabled={disabled || isBusy}
         >
           <Pencil size={16} />
@@ -164,7 +158,9 @@ function ConversationActions({
         <button
           type="button"
           className="conversation-action-item"
-          onClick={handlePin}
+          onClick={() =>
+            handleAction(onTogglePin)
+          }
           disabled={disabled || isBusy}
         >
           <PinIcon size={16} />
@@ -175,12 +171,29 @@ function ConversationActions({
         <button
           type="button"
           className="conversation-action-item"
-          onClick={handleArchive}
+          onClick={() =>
+            handleAction(onArchive)
+          }
           disabled={disabled || isBusy}
         >
           <Archive size={16} />
 
           <span>Archive</span>
+        </button>
+
+        <div className="conversation-action-divider" />
+
+        <button
+          type="button"
+          className="conversation-action-item conversation-action-danger"
+          onClick={() =>
+            handleAction(onDelete)
+          }
+          disabled={disabled || isBusy}
+        >
+          <Trash2 size={16} />
+
+          <span>Delete</span>
         </button>
       </div>
     </>

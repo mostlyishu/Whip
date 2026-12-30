@@ -59,6 +59,7 @@ function Sidebar({
   archiveError,
   onDismissArchiveError,
   onOpenArchives,
+  onDeleteConversation,
 }) {
   const sidebarRef = useRef(null);
 
@@ -355,6 +356,7 @@ function Sidebar({
                           onRename={onRenameConversation}
                           onTogglePin={onTogglePin}
                           onArchive={onArchiveConversation}
+                          onDelete={onDeleteConversation}
                           isPinning={
                             pinningConversationId === conversation.id
                           }

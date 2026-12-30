@@ -453,3 +453,22 @@ export async function updateConversation(
 
   return data.conversation;
 }
+export async function deleteConversation(
+  conversationId,
+  { signal } = {}
+) {
+  const headers = await getAuthHeaders();
+
+  const response = await apiFetch(
+    `${API_URL}/api/conversations/${encodeURIComponent(conversationId)}`,
+    {
+      method: "DELETE",
+      headers,
+      signal,
+    }
+  );
+
+  if (!response.ok) {
+    await handleResponseError(response);
+  }
+}
