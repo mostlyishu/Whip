@@ -14,6 +14,9 @@ const messageController = require(
 const generationController = require(
   "../controllers/generationController"
 );
+const searchConversationController = require(
+  "../controllers/conversationSearchController"
+);
 
 const {
   conversationReadLimiter,
@@ -24,6 +27,11 @@ const {
 const router = express.Router();
 
 router.use(requireAuth);
+router.post(
+  "/search",
+  conversationReadLimiter,
+  searchConversationController
+);
 
 router.post(
   "/",
