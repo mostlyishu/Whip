@@ -25,21 +25,28 @@ function useConversationHistory() {
     setRevision((current) => current + 1);
   }, []);
 
-  const applyConversationUpdate = useCallback(
-    (updatedConversation) => {
-      setHistory((current) => ({
-        ...current,
+const applyConversationUpdate = useCallback(
+  (updatedConversation) => {
+    setHistory((current) => ({
+      ...current,
 
-        conversations: current.conversations.map(
-          (conversation) =>
-            conversation.id === updatedConversation.id
-              ? updatedConversation
-              : conversation
-        ),
-      }));
-    },
-    []
-  );
+      conversations: updatedConversation.is_archived
+        ? current.conversations.filter(
+            (conversation) =>
+              conversation.id !==
+              updatedConversation.id
+          )
+        : current.conversations.map(
+            (conversation) =>
+              conversation.id ===
+              updatedConversation.id
+                ? updatedConversation
+                : conversation
+          ),
+    }));
+  },
+  []
+);
 
   useEffect(() => {
     const controller = new AbortController();

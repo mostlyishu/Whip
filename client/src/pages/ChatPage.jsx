@@ -32,6 +32,7 @@ import { getApiErrorMessage } from "../utils/apiErrors";
 import { reconcileMessages } from "../utils/reconcileMessages";
 import { createConversationTitle } from "../utils/conversationTitle";
 import ConversationSearch from "../components/ConversationSearch";
+import ArchivedConversationsDialog from "../components/ArchivedConversationsDialog";
 
 function ChatPage() {
   // Conversation navigation
@@ -136,6 +137,19 @@ const [pinError, setPinError] =
   useState(null);
 
 const pinRequestRef = useRef(false);
+
+const [archivesOpen, setArchivesOpen] =
+  useState(false);
+
+const [
+  archivingConversationId,
+  setArchivingConversationId,
+] = useState(null);
+
+const [archiveError, setArchiveError] =
+  useState(null);
+
+const archiveRequestRef = useRef(false);
 
   // Component lifecycle
 
@@ -924,6 +938,7 @@ async function toggleConversationPin(conversation) {
     isRecovering ||
     abortControllerRef.current ||
     recoveryControllerRef.current ||
+    archiveRequestRef.current ||
     pinRequestRef.current
   ) {
     return;
@@ -965,6 +980,93 @@ async function toggleConversationPin(conversation) {
 
     setPinningConversationId(null);
   }
+}
+async function archiveConversation(conversation) {
+  if (
+    isLoading ||
+    isRecovering ||
+    abortControllerRef.current ||
+    recoveryControllerRef.current ||
+    pinRequestRef.current ||
+    archiveRequestRef.current
+  ) {
+    return;
+  }
+
+  archiveRequestRef.current = true;
+
+  setArchivingConversationId(
+    conversation.id
+  );
+
+  setArchiveError(null);
+
+  try {
+    const updatedConversation =
+      await updateConversation(
+        conversation.id,
+        {
+          is_archived: true,
+        },
+        {
+          signal: AbortSignal.timeout(15000),
+        }
+      );
+
+    applyConversationUpdate(
+      updatedConversation
+    );
+
+    refreshHistory();
+  } catch (error) {
+    console.error(
+      "Conversation archive failed:",
+      error.code || error.name
+    );
+
+    setArchiveError(
+      "Unable to confirm the archive change. Refresh history and try again."
+    );
+  } finally {
+    archiveRequestRef.current = false;
+
+    setArchivingConversationId(null);
+  }
+}
+async function restoreConversation(conversationId) {
+  await updateConversation(
+    conversationId,
+    {
+      is_archived: false,
+    },
+    {
+      signal: AbortSignal.timeout(15000),
+    }
+  );
+
+  refreshHistory();
+}
+function openArchives() {
+  if (
+    isLoading ||
+    isRecovering ||
+    abortControllerRef.current ||
+    recoveryControllerRef.current ||
+    pinRequestRef.current ||
+    archiveRequestRef.current
+  ) {
+    return;
+  }
+
+  setMobileSidebarOpen(false);
+  setSearchOpen(false);
+  setShortcutsOpen(false);
+
+  setArchivesOpen(true);
+}
+
+function closeArchives() {
+  setArchivesOpen(false);
 }
 
   // Keyboard shortcuts modal
@@ -1043,6 +1145,8 @@ async function toggleConversationPin(conversation) {
 
     shortcutsOpen,
 
+    archivesOpen,
+
     mobileSidebarOpen:
       isMobile && mobileSidebarOpen,
   });
@@ -1092,6 +1196,11 @@ async function toggleConversationPin(conversation) {
           pinningConversationId={pinningConversationId}
           pinError={pinError}
           onDismissPinError={() => setPinError(null)}
+          onArchiveConversation={archiveConversation}
+          archivingConversationId={archivingConversationId}
+          archiveError={archiveError}
+          onDismissArchiveError={() => setArchiveError(null)}
+          onOpenArchives={openArchives}
         />
       )}
 
@@ -1153,6 +1262,13 @@ async function toggleConversationPin(conversation) {
       {shortcutsOpen && (
         <KeyboardShortcuts
           onClose={closeShortcuts}
+        />
+      )}
+
+      {archivesOpen && (
+        <ArchivedConversationsDialog
+          onRestore={restoreConversation}
+          onClose={closeArchives}
         />
       )}
     </div>

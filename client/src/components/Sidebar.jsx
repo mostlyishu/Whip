@@ -14,6 +14,7 @@ import {
   X,
   LoaderCircle,
   Pin,
+  Archive,
 } from "lucide-react";
 
 import "../styles/sidebar.css";
@@ -53,6 +54,11 @@ function Sidebar({
   pinningConversationId,
   pinError,
   onDismissPinError,
+  onArchiveConversation,
+  archivingConversationId,
+  archiveError,
+  onDismissArchiveError,
+  onOpenArchives,
 }) {
   const sidebarRef = useRef(null);
 
@@ -171,6 +177,25 @@ function Sidebar({
           );
         })}
       </nav>
+      <button
+        type="button"
+        className="nav-item"
+        onClick={onOpenArchives}
+        disabled={
+          isLoading ||
+          Boolean(pinningConversationId) ||
+          Boolean(archivingConversationId)
+        }
+        aria-label="Archived chats"
+        aria-haspopup="dialog"
+        title="Archived chats"
+      >
+        <Archive size={18} />
+
+        {!collapsed && (
+          <span>Archived chats</span>
+        )}
+      </button>
 
       <div className="sidebar-divider" />
 
@@ -190,6 +215,22 @@ function Sidebar({
     role="alert"
   >
     <span>{pinError}</span>
+              {archiveError && (
+                <div
+                  className="history-action-error"
+                  role="alert"
+                >
+                  <span>{archiveError}</span>
+
+                  <button
+                    type="button"
+                    onClick={onDismissArchiveError}
+                    aria-label="Dismiss archive error"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
 
     <button
       type="button"
@@ -313,13 +354,18 @@ function Sidebar({
                           conversation={conversation}
                           onRename={onRenameConversation}
                           onTogglePin={onTogglePin}
+                          onArchive={onArchiveConversation}
                           isPinning={
                             pinningConversationId === conversation.id
+                          }
+                          isArchiving={
+                            archivingConversationId === conversation.id
                           }
                           disabled={
                             isLoading ||
                             isOpening ||
-                            Boolean(pinningConversationId)
+                            Boolean(pinningConversationId) ||
+                            Boolean(archivingConversationId)
                           }
                         />
                       </div>

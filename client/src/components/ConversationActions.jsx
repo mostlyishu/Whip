@@ -10,6 +10,7 @@ import {
   Pencil,
   Pin,
   PinOff,
+  Archive,
   LoaderCircle,
 } from "lucide-react";
 
@@ -17,7 +18,9 @@ function ConversationActions({
   conversation,
   onRename,
   onTogglePin,
+  onArchive,
   isPinning = false,
+  isArchiving = false,
   disabled = false,
 }) {
   const menuId = useId();
@@ -26,6 +29,7 @@ function ConversationActions({
   const [isOpen, setIsOpen] = useState(false);
 
   const isPinned = Boolean(conversation.is_pinned);
+  const isBusy = isPinning || isArchiving;
 
   const PinIcon = isPinned ? PinOff : Pin;
 
@@ -71,7 +75,7 @@ function ConversationActions({
       event.currentTarget.getBoundingClientRect();
 
     const menuWidth = 180;
-    const menuHeight = 108;
+    const menuHeight = 152;
 
     const left = Math.max(
       8,
@@ -96,14 +100,17 @@ function ConversationActions({
 
   function handleRename() {
     menuRef.current.hidePopover();
-
     onRename(conversation);
   }
 
   function handlePin() {
     menuRef.current.hidePopover();
-
     onTogglePin(conversation);
+  }
+
+  function handleArchive() {
+    menuRef.current.hidePopover();
+    onArchive(conversation);
   }
 
   return (
@@ -117,10 +124,10 @@ function ConversationActions({
         title="Conversation actions"
         popoverTarget={menuId}
         onClick={positionMenu}
-        disabled={disabled || isPinning}
-        aria-busy={isPinning}
+        disabled={disabled || isBusy}
+        aria-busy={isBusy}
       >
-        {isPinning ? (
+        {isBusy ? (
           <LoaderCircle
             size={16}
             className="history-spinner"
@@ -147,7 +154,7 @@ function ConversationActions({
           type="button"
           className="conversation-action-item"
           onClick={handleRename}
-          disabled={disabled || isPinning}
+          disabled={disabled || isBusy}
         >
           <Pencil size={16} />
 
@@ -158,11 +165,22 @@ function ConversationActions({
           type="button"
           className="conversation-action-item"
           onClick={handlePin}
-          disabled={disabled || isPinning}
+          disabled={disabled || isBusy}
         >
           <PinIcon size={16} />
 
           <span>{pinLabel}</span>
+        </button>
+
+        <button
+          type="button"
+          className="conversation-action-item"
+          onClick={handleArchive}
+          disabled={disabled || isBusy}
+        >
+          <Archive size={16} />
+
+          <span>Archive</span>
         </button>
       </div>
     </>
