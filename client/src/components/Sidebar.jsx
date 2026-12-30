@@ -49,6 +49,10 @@ function Sidebar({
   openingConversationId,
   onOpenSearch,
   onRenameConversation,
+  onTogglePin,
+  pinningConversationId,
+  pinError,
+  onDismissPinError,
 }) {
   const sidebarRef = useRef(null);
 
@@ -180,6 +184,22 @@ function Sidebar({
           <h3 className="sidebar-label">
             Recent chats
           </h3>
+          {pinError && (
+  <div
+    className="history-action-error"
+    role="alert"
+  >
+    <span>{pinError}</span>
+
+    <button
+      type="button"
+      onClick={onDismissPinError}
+      aria-label="Dismiss error"
+    >
+      <X size={14} />
+    </button>
+  </div>
+)}
 
           {historyLoading &&
             conversations.length === 0 && (
@@ -292,8 +312,14 @@ function Sidebar({
                         <ConversationActions
                           conversation={conversation}
                           onRename={onRenameConversation}
+                          onTogglePin={onTogglePin}
+                          isPinning={
+                            pinningConversationId === conversation.id
+                          }
                           disabled={
-                            isLoading || isOpening
+                            isLoading ||
+                            isOpening ||
+                            Boolean(pinningConversationId)
                           }
                         />
                       </div>

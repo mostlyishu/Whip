@@ -1,15 +1,37 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { Ellipsis, Pencil } from "lucide-react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+
+import {
+  Ellipsis,
+  Pencil,
+  Pin,
+  PinOff,
+  LoaderCircle,
+} from "lucide-react";
 
 function ConversationActions({
   conversation,
   onRename,
+  onTogglePin,
+  isPinning = false,
   disabled = false,
 }) {
   const menuId = useId();
   const menuRef = useRef(null);
 
   const [isOpen, setIsOpen] = useState(false);
+
+  const isPinned = Boolean(conversation.is_pinned);
+
+  const PinIcon = isPinned ? PinOff : Pin;
+
+  const pinLabel = isPinned
+    ? "Unpin chat"
+    : "Pin chat";
 
   useEffect(() => {
     if (!isOpen) return;
@@ -23,11 +45,24 @@ function ConversationActions({
     }
 
     window.addEventListener("resize", closeMenu);
-    window.addEventListener("scroll", closeMenu, true);
+
+    window.addEventListener(
+      "scroll",
+      closeMenu,
+      true
+    );
 
     return () => {
-      window.removeEventListener("resize", closeMenu);
-      window.removeEventListener("scroll", closeMenu, true);
+      window.removeEventListener(
+        "resize",
+        closeMenu
+      );
+
+      window.removeEventListener(
+        "scroll",
+        closeMenu,
+        true
+      );
     };
   }, [isOpen]);
 
@@ -36,7 +71,7 @@ function ConversationActions({
       event.currentTarget.getBoundingClientRect();
 
     const menuWidth = 180;
-    const menuHeight = 58;
+    const menuHeight = 108;
 
     const left = Math.max(
       8,
@@ -50,7 +85,10 @@ function ConversationActions({
       rect.bottom + menuHeight + 12 <
       window.innerHeight
         ? rect.bottom + 6
-        : Math.max(8, rect.top - menuHeight - 6);
+        : Math.max(
+            8,
+            rect.top - menuHeight - 6
+          );
 
     menuRef.current.style.left = `${left}px`;
     menuRef.current.style.top = `${top}px`;
@@ -58,7 +96,14 @@ function ConversationActions({
 
   function handleRename() {
     menuRef.current.hidePopover();
+
     onRename(conversation);
+  }
+
+  function handlePin() {
+    menuRef.current.hidePopover();
+
+    onTogglePin(conversation);
   }
 
   return (
@@ -66,13 +111,23 @@ function ConversationActions({
       <button
         type="button"
         className="history-action-trigger"
-        aria-label={`Actions for ${conversation.title}`}
+        aria-label={`Actions for ${
+          conversation.title || "Untitled chat"
+        }`}
         title="Conversation actions"
         popoverTarget={menuId}
         onClick={positionMenu}
-        disabled={disabled}
+        disabled={disabled || isPinning}
+        aria-busy={isPinning}
       >
-        <Ellipsis size={18} />
+        {isPinning ? (
+          <LoaderCircle
+            size={16}
+            className="history-spinner"
+          />
+        ) : (
+          <Ellipsis size={18} />
+        )}
       </button>
 
       <div
@@ -82,7 +137,9 @@ function ConversationActions({
         className="conversation-actions-menu"
         onToggle={(event) =>
           setIsOpen(
-            event.currentTarget.matches(":popover-open")
+            event.currentTarget.matches(
+              ":popover-open"
+            )
           )
         }
       >
@@ -90,9 +147,22 @@ function ConversationActions({
           type="button"
           className="conversation-action-item"
           onClick={handleRename}
+          disabled={disabled || isPinning}
         >
           <Pencil size={16} />
+
           <span>Rename</span>
+        </button>
+
+        <button
+          type="button"
+          className="conversation-action-item"
+          onClick={handlePin}
+          disabled={disabled || isPinning}
+        >
+          <PinIcon size={16} />
+
+          <span>{pinLabel}</span>
         </button>
       </div>
     </>

@@ -127,6 +127,16 @@ function ChatPage() {
   const [searchOpen, setSearchOpen] =
     useState(false);
 
+    const [
+  pinningConversationId,
+  setPinningConversationId,
+] = useState(null);
+
+const [pinError, setPinError] =
+  useState(null);
+
+const pinRequestRef = useRef(false);
+
   // Component lifecycle
 
   useEffect(() => {
@@ -908,6 +918,55 @@ async function renameConversation(
   refreshHistory();
 }
 
+async function toggleConversationPin(conversation) {
+  if (
+    isLoading ||
+    isRecovering ||
+    abortControllerRef.current ||
+    recoveryControllerRef.current ||
+    pinRequestRef.current
+  ) {
+    return;
+  }
+
+  pinRequestRef.current = true;
+
+  setPinningConversationId(conversation.id);
+  setPinError(null);
+
+  try {
+    const updatedConversation =
+      await updateConversation(
+        conversation.id,
+        {
+          is_pinned: !conversation.is_pinned,
+        },
+        {
+          signal: AbortSignal.timeout(15000),
+        }
+      );
+
+    applyConversationUpdate(
+      updatedConversation
+    );
+
+    refreshHistory();
+  } catch (error) {
+    console.error(
+      "Conversation pin update failed:",
+      error.code || error.name
+    );
+
+    setPinError(
+      "Unable to confirm the pin change. Refresh history and try again."
+    );
+  } finally {
+    pinRequestRef.current = false;
+
+    setPinningConversationId(null);
+  }
+}
+
   // Keyboard shortcuts modal
 
   function openShortcuts() {
@@ -1029,6 +1088,10 @@ async function renameConversation(
           }
           onOpenSearch={openSearch}
           onRenameConversation={openRenameConversation}
+          onTogglePin={toggleConversationPin}
+          pinningConversationId={pinningConversationId}
+          pinError={pinError}
+          onDismissPinError={() => setPinError(null)}
         />
       )}
 
