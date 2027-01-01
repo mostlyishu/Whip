@@ -1,0 +1,149 @@
+/* Whip Silverglass Design System */
+
+.app.whip-glass-app {
+  --glass-surface: linear-gradient(
+    145deg,
+    rgba(170, 176, 196, 0.15),
+    rgba(170, 176, 196, 0.035) 58%,
+    rgba(3, 4, 7, 0.12)
+  );
+
+  --glass-edge: rgba(170, 176, 196, 0.22);
+
+  --glass-inner:
+    inset 0 1px 0 rgba(243, 244, 246, 0.12);
+
+  --glass-shadow:
+    0 18px 48px rgba(3, 4, 7, 0.46);
+
+  --motion-enter:
+    cubic-bezier(0.2, 0.75, 0.25, 1);
+
+  background: var(--brand-black);
+}
+
+/* Ambient welcome lighting */
+
+.whip-glass-app.whip-welcome-mode .main-panel {
+  background:
+    radial-gradient(
+      ellipse at 60% 26%,
+      rgba(170, 176, 196, 0.14),
+      transparent 52%
+    ),
+    radial-gradient(
+      ellipse at 86% 70%,
+      rgba(187, 242, 58, 0.06),
+      transparent 40%
+    ),
+    var(--bg-primary);
+}
+
+/* Silverglass suggestion cards */
+
+.whip-glass-app .welcome-screen .suggestion-card {
+  background:
+    var(--glass-surface),
+    var(--bg-surface);
+
+  border: 1px solid var(--glass-edge);
+
+  box-shadow:
+    var(--glass-inner),
+    var(--glass-shadow);
+}
+
+/* Frosted glass support */
+
+@supports (
+  (backdrop-filter: blur(1px)) or
+  (-webkit-backdrop-filter: blur(1px))
+) {
+  .whip-glass-app .welcome-screen .suggestion-card {
+    background:
+      var(--glass-surface),
+      rgba(17, 20, 26, 0.58);
+
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+}
+
+/* Suggestion card motion */
+
+.whip-glass-app .welcome-screen .suggestion-card {
+  transition:
+    transform 180ms var(--motion-enter),
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+
+  animation:
+    whip-glass-enter
+    420ms
+    var(--motion-enter)
+    backwards;
+}
+
+.whip-glass-app .welcome-screen .suggestion-card:nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.whip-glass-app .welcome-screen .suggestion-card:nth-child(3) {
+  animation-delay: 140ms;
+}
+
+.whip-glass-app .welcome-screen .suggestion-card:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* Desktop hover interactions */
+
+@media (hover: hover) and (pointer: fine) {
+  .whip-glass-app .welcome-screen .suggestion-card:not(:disabled):hover {
+    transform: translateY(-3px);
+
+    border-color: rgba(187, 242, 58, 0.4);
+
+    box-shadow:
+      var(--glass-inner),
+      0 12px 28px rgba(3, 4, 7, 0.4),
+      0 0 20px rgba(187, 242, 58, 0.04);
+  }
+}
+
+/* Staggered entrance */
+
+@keyframes whip-glass-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Mobile performance */
+
+@media (max-width: 600px), (pointer: coarse) {
+  .whip-glass-app .welcome-screen .suggestion-card {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .whip-glass-app .welcome-screen .suggestion-card {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+
+  .whip-glass-app .welcome-screen .suggestion-card:not(:disabled):hover {
+    transform: none;
+  }
+}
