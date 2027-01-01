@@ -4,10 +4,11 @@ import {
   BookOpen,
   ArrowUpRight,
 } from "lucide-react";
-import BrandMark from "./ui/BrandMark";
 
 import "../styles/welcome.css";
 import WhipOrb from "./ui/WhipOrb";
+import useSpotlight from "../hooks/useSpotlight";
+import "../styles/spotlight.css";
 
 const suggestions = [
   {
@@ -31,6 +32,7 @@ const suggestions = [
 ];
 
 function WelcomeScreen({ children, onSuggestion }) {
+  const spotlight = useSpotlight();
   return (
     <div className="welcome-screen">
    <WhipOrb />
@@ -51,8 +53,8 @@ function WelcomeScreen({ children, onSuggestion }) {
 
           return (
             <button
-              key={suggestion.title}
-              className="suggestion-card"
+              className="suggestion-card whip-spotlight"
+              {...spotlight}
               onClick={() => onSuggestion(suggestion.prompt)}
             >
               <div className="suggestion-top">
