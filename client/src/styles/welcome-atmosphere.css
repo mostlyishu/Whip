@@ -1,4 +1,6 @@
-/* Whip Silverglass — Welcome Atmosphere */
+/* ========================================
+   WHIP — SEAMLESS SILVERGLASS ATMOSPHERE
+======================================== */
 
 .whip-glass-app.whip-welcome-mode .main-panel {
   position: relative;
@@ -6,123 +8,54 @@
 
   background:
     radial-gradient(
-      ellipse at 50% 25%,
-      rgba(170, 176, 196, 0.11),
-      transparent 48%
+      ellipse at 50% 23%,
+      rgba(170, 176, 196, 0.14) 0%,
+      rgba(170, 176, 196, 0.045) 28%,
+      transparent 65%
     ),
     radial-gradient(
-      ellipse at 90% 85%,
-      rgba(187, 242, 58, 0.045),
-      transparent 45%
+      ellipse at 85% 90%,
+      rgba(187, 242, 58, 0.035),
+      transparent 55%
     ),
     var(--brand-black);
 }
 
-/* Metallic ribbons */
+/* Seamless ambient illumination */
 
-.whip-glass-app.whip-welcome-mode .main-panel::before {
+.whip-glass-app.whip-welcome-mode
+.main-panel::before {
   content: "";
 
   position: absolute;
+  inset: 0;
   z-index: -1;
-  inset: 5% 5% 12%;
 
   pointer-events: none;
 
-  background:
-    radial-gradient(
-      ellipse at 15% 0%,
-      transparent 27%,
-      rgba(170, 176, 196, 0.09) 35%,
-      rgba(170, 176, 196, 0.025) 42%,
-      transparent 50%
-    ),
-    radial-gradient(
-      ellipse at 90% 100%,
-      transparent 26%,
-      rgba(170, 176, 196, 0.08) 34%,
-      rgba(170, 176, 196, 0.02) 40%,
-      transparent 49%
-    );
-
-  animation: whip-silver-flow 4s
-    cubic-bezier(0.2, 0.75, 0.25, 1) both;
-}
-
-/* Ambient silver and lime lighting */
-
-.whip-glass-app.whip-welcome-mode .main-panel::after {
-  content: "";
-
-  position: absolute;
-  z-index: -1;
-  inset: 10%;
-
-  pointer-events: none;
-
-  background:
-    radial-gradient(
-      ellipse at 48% 20%,
-      rgba(170, 176, 196, 0.08),
-      transparent 32%
-    ),
-    radial-gradient(
-      ellipse at 72% 68%,
-      rgba(187, 242, 58, 0.035),
-      transparent 30%
-    );
-
-  animation: whip-atmosphere-enter 1.4s ease both;
-}
-
-/* Premium welcome typography */
-
-.whip-glass-app .welcome-screen h1 {
-  font-size: clamp(30px, 3.4vw, 48px);
-  font-weight: 600;
-  letter-spacing: -0.055em;
-  line-height: 1.15;
-
-  background: linear-gradient(
-    135deg,
-    #f3f4f6 15%,
-    #aab0c4 100%
+  background: radial-gradient(
+    ellipse at 50% 38%,
+    rgba(170, 176, 196, 0.045),
+    transparent 65%
   );
 
-  color: transparent;
-  background-clip: text;
-  -webkit-background-clip: text;
-
-  animation: whip-welcome-reveal 650ms
-    cubic-bezier(0.2, 0.75, 0.25, 1)
-    100ms both;
+  animation:
+    whip-atmosphere-enter
+    1.4s ease both;
 }
 
-/* Composer entrance */
+/* Welcome composer entrance */
 
-.whip-glass-app .welcome-screen .welcome-composer {
-  animation: whip-welcome-reveal 650ms
+.whip-glass-app .welcome-screen
+.welcome-composer {
+  animation:
+    whip-welcome-reveal
+    650ms
     cubic-bezier(0.2, 0.75, 0.25, 1)
     220ms both;
 }
 
-/* Animations */
-
-@keyframes whip-silver-flow {
-  from {
-    opacity: 0;
-    transform: translateY(-14px) scale(0.96);
-  }
-
-  45% {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0.8;
-    transform: translateY(0) scale(1);
-  }
-}
+/* Atmosphere animations */
 
 @keyframes whip-atmosphere-enter {
   from {
@@ -146,26 +79,111 @@
   }
 }
 
-/* Smaller screens */
+/* ========================================
+   WHIP — INTELLIGENT WELCOME HEADLINES
+======================================== */
+
+.welcome-headline {
+  width: 100%;
+  min-width: 0;
+}
+
+.whip-glass-app .welcome-screen
+.welcome-headline-track {
+  display: grid;
+  align-items: center;
+
+  overflow: hidden;
+
+  padding: 0.15em 0;
+
+  font-size: clamp(26px, 3.4vw, 48px);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 1.2;
+
+  text-align: center;
+}
+
+/* Silver gradient typography */
+
+.welcome-headline-text {
+  grid-area: 1 / 1;
+
+  background: linear-gradient(
+    135deg,
+    #F3F4F6 15%,
+    #AAB0C4 100%
+  );
+
+  background-clip: text;
+  -webkit-background-clip: text;
+
+  color: transparent;
+
+  opacity: 0;
+  transform: translateY(0.4em);
+  filter: blur(2px);
+
+  transition:
+    opacity 550ms ease,
+    transform 550ms
+      cubic-bezier(0.4, 0, 0.2, 1),
+    filter 450ms ease;
+}
+
+/* Incoming headline */
+
+.welcome-headline-text.is-active {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+
+/* Outgoing headline */
+
+.welcome-headline-text.is-previous {
+  opacity: 0;
+  transform: translateY(-0.4em);
+  filter: blur(2px);
+}
+
+/* Immediately settle while typing */
+
+.headline-paused .welcome-headline-text {
+  transition: none;
+}
+
+/* ========================================
+   WHIP — MOBILE REFINEMENTS
+======================================== */
 
 @media (max-width: 600px) {
-  .whip-glass-app.whip-welcome-mode .main-panel::before {
-    opacity: 0.5;
-    animation: none;
-  }
-
-  .whip-glass-app .welcome-screen h1 {
+  .whip-glass-app .welcome-screen
+  .welcome-headline-track {
     font-size: clamp(26px, 7vw, 34px);
+    letter-spacing: -0.045em;
   }
 }
 
-/* Accessibility */
+/* ========================================
+   WHIP — ACCESSIBILITY
+======================================== */
 
 @media (prefers-reduced-motion: reduce) {
-  .whip-glass-app.whip-welcome-mode .main-panel::before,
-  .whip-glass-app.whip-welcome-mode .main-panel::after,
-  .whip-glass-app .welcome-screen h1,
-  .whip-glass-app .welcome-screen .welcome-composer {
+  .whip-glass-app.whip-welcome-mode
+  .main-panel::before,
+
+  .whip-glass-app .welcome-screen
+  .welcome-composer {
     animation: none;
+  }
+
+  .welcome-headline-text,
+  .welcome-headline-text.is-active,
+  .welcome-headline-text.is-previous {
+    transition: none;
+    transform: none;
+    filter: none;
   }
 }

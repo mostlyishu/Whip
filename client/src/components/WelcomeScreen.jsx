@@ -9,6 +9,7 @@ import "../styles/welcome.css";
 import WhipOrb from "./ui/WhipOrb";
 import useSpotlight from "../hooks/useSpotlight";
 import "../styles/spotlight.css";
+import WelcomeHeadline from "./ui/WelcomeHeadline";
 
 const suggestions = [
   {
@@ -31,13 +32,15 @@ const suggestions = [
   },
 ];
 
-function WelcomeScreen({ children, onSuggestion }) {
+function WelcomeScreen({ children, onSuggestion ,isHeadlinePaused = false}) {
   const spotlight = useSpotlight();
   return (
     <div className="welcome-screen">
    <WhipOrb />
 
-      <h1>What are we building today?</h1>
+      <WelcomeHeadline
+        isPaused={isHeadlinePaused}
+      />
 
       <p className="welcome-subtitle">
         Your ideas. Amplified by intelligence.

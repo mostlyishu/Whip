@@ -169,23 +169,39 @@
 /* Tables */
 
 .table-wrapper {
+  width: 100%;
   max-width: 100%;
+
   overflow-x: auto;
+
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
 }
 
 .markdown-content table {
   width: 100%;
+
   border-collapse: collapse;
-  font-size: var(--text-sm);
+  table-layout: auto;
+
+  font-size: 14px;
+  line-height: 1.65;
 }
 
 .markdown-content th,
 .markdown-content td {
+  min-width: 112px;
+
   padding: 12px 16px;
-  border-bottom: 1px solid var(--border-subtle);
+
+  border-bottom:
+    1px solid var(--border-subtle);
+
   text-align: left;
+  vertical-align: top;
+
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 .markdown-content th {
@@ -196,12 +212,6 @@
 .markdown-content tr:last-child td {
   border-bottom: none;
 }
-
-.markdown-content img {
-  max-width: 100%;
-  border-radius: var(--radius-md);
-}
-
 /* Message actions */
 
 .message-actions {

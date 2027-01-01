@@ -19,7 +19,7 @@
     ),
     rgba(17, 20, 26, 0.85);
 
-  border: 1px solid rgba(170, 176, 196, 0.25);
+  border: 1px solid rgba(170, 176, 196, 0.15);
   border-radius: 26px;
 
   backdrop-filter: blur(18px) saturate(115%);

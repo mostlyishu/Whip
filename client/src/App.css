@@ -47,7 +47,14 @@
 /* Messages */
 
 .messages {
-  width: min(var(--chat-max-width), 100%);
+  width: min(
+    var(--conversation-max-width),
+    100%
+  );
+
+  min-width: 0;
+  flex-shrink: 0;
+
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
@@ -86,7 +93,11 @@
 /* Active conversation composer */
 
 .chat-composer-wrapper {
-  width: min(var(--chat-max-width), calc(100% - 40px));
+  width: min(
+    var(--conversation-max-width),
+    calc(100% - 64px)
+  );
+
   margin: 0 auto;
   flex-shrink: 0;
 }

@@ -1,4 +1,8 @@
-import { useEffect, useRef } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import ChatInput from "./ChatInput";
 import WelcomeScreen from "./WelcomeScreen";
 import Message from "./Message";
@@ -17,6 +21,8 @@ function ChatArea({
   conversationOpenError,
 }) {
   const messagesEndRef = useRef(null);
+  const [hasWelcomeDraft, setHasWelcomeDraft] =
+  useState(false);
 
   const hasMessages = messages.length > 0;
   const isWaitingForResponse =
@@ -66,7 +72,8 @@ function ChatArea({
 
       <section className="chat-content">
         {!hasMessages ? (
-          <WelcomeScreen onSuggestion={onSendMessage}>
+          <WelcomeScreen onSuggestion={onSendMessage}
+          isHeadlinePaused={hasWelcomeDraft}>
             <ChatInput
               onSendMessage={onSendMessage}
               onStopGeneration={onStopGeneration}
@@ -74,6 +81,7 @@ function ChatArea({
               isStopping={isStopping}
               isRecovering={isRecovering}
               isOpeningConversation={isOpeningConversation}
+              onDraftPresenceChange={setHasWelcomeDraft}
             />
           </WelcomeScreen>
         ) : (

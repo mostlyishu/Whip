@@ -20,7 +20,6 @@ import {
 import "../styles/sidebar.css";
 import "../styles/conversation-actions.css";
 
-import BrandMark from "./ui/BrandMark";
 import useFocusTrap from "../hooks/useFocusTrap";
 import { modifierKey } from "../config/shortcuts";
 import AccountMenu from "./account/AccountMenu";
@@ -98,12 +97,20 @@ function Sidebar({
 
       <div className="sidebar-header">
         <div className="brand-logo">
-          {collapsed ? (
-            <BrandMark size={28} />
-          ) : (
-            "whip."
-          )}
-        </div>
+  {collapsed ? (
+    <img
+      src="/brand/whip-icon.png"
+      alt="Whip"
+      className="sidebar-brand-icon"
+    />
+  ) : (
+    <img
+      src="/brand/whip-wordmark.png"
+      alt="Whip"
+      className="sidebar-brand-wordmark"
+    />
+  )}
+</div>
 
         <button
           type="button"

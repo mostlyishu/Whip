@@ -35,6 +35,7 @@ function ChatInput({
   isStopping = false,
   isRecovering = false,
   isOpeningConversation = false,
+  onDraftPresenceChange,
 }) {
   const [input, setInput] = useState("");
 
@@ -170,18 +171,29 @@ useEffect(() => {
       "--magnetic-y"
     );
   }
+   
+  function handleInputChange(event) {
+  const nextInput = event.target.value;
 
+  setInput(nextInput);
+
+  onDraftPresenceChange?.(
+    nextInput.length > 0
+  );
+}
   // Send message
 
   function handleSubmit(event) {
-    event.preventDefault();
+  event.preventDefault();
 
-    if (!canSend) return;
+  if (!canSend) return;
 
-    onSendMessage(input.trim());
+  onSendMessage(input.trim());
 
-    setInput("");
-  }
+  setInput("");
+
+  onDraftPresenceChange?.(false);
+}
 
   // Keyboard submission
 
@@ -207,9 +219,7 @@ useEffect(() => {
       <textarea
         ref={textareaRef}
         value={input}
-        onChange={(event) =>
-          setInput(event.target.value)
-        }
+        onChange={handleInputChange}
         onKeyDown={handleKeyDown}
         placeholder="Ask Whip anything..."
         aria-label="Message Whip"

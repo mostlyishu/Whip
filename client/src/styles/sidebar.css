@@ -456,3 +456,30 @@ button.history-item:disabled {
   scrollbar-color:
     var(--border-default) transparent;
 }
+/* Whip brand assets */
+
+.brand-logo {
+  display: flex;
+  align-items: center;
+
+  min-width: 0;
+}
+
+.sidebar-brand-wordmark {
+  display: block;
+
+  width: 104px;
+  height: 40px;
+
+  object-fit: contain;
+  object-position: left center;
+}
+
+.sidebar-brand-icon {
+  display: block;
+
+  width: 34px;
+  height: 34px;
+
+  object-fit: contain;
+}
