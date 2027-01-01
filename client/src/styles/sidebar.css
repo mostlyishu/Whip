@@ -1,39 +1,135 @@
+/* ========================================
+   WHIP — SIDEBAR FOUNDATION
+======================================== */
+
 .sidebar {
+  position: relative;
+  z-index: 30;
+
   width: var(--sidebar-width);
-  flex-shrink: 0;
   height: 100dvh;
+
+  flex-shrink: 0;
+
   display: flex;
   flex-direction: column;
+
   padding: var(--space-4);
+
   background: var(--bg-sidebar);
-  border-right: 1px solid var(--border-subtle);
   color: var(--text-secondary);
+
+  border-right: 1px solid var(--border-subtle);
+
+  overflow: visible;
+
+  transition: width var(--transition-normal);
 }
 
 .sidebar-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+
   margin-bottom: var(--space-6);
 }
 
+.sidebar-header,
+.sidebar-nav,
+.new-chat-button,
+.sidebar-footer {
+  flex-shrink: 0;
+}
+
+.sidebar svg {
+  flex-shrink: 0;
+}
+
+/* ========================================
+   BRAND LOGO
+======================================== */
+
 .brand-logo {
+  display: flex;
+  align-items: center;
+
+  min-width: 0;
+
   font-size: 30px;
   font-weight: 700;
   letter-spacing: -2px;
+
   color: var(--accent);
+
+  white-space: nowrap;
 }
+
+.sidebar-brand-wordmark {
+  display: block;
+
+  width: 110px;
+  max-width: 100%;
+  height: 38px;
+
+  object-fit: contain;
+  object-position: left center;
+
+  user-select: none;
+
+  animation:
+    whip-sidebar-brand-enter
+    260ms
+    cubic-bezier(0.2, 0.75, 0.25, 1)
+    both;
+}
+
+.sidebar-brand-icon {
+  display: block;
+
+  width: 36px;
+  height: 36px;
+
+  object-fit: contain;
+
+  user-select: none;
+
+  animation:
+    whip-sidebar-brand-enter
+    260ms
+    cubic-bezier(0.2, 0.75, 0.25, 1)
+    both;
+}
+
+@keyframes whip-sidebar-brand-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-4px) scale(0.94);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+/* ========================================
+   ICON BUTTONS
+======================================== */
 
 .icon-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+
   width: 34px;
   height: 34px;
+
   background: transparent;
   color: var(--text-secondary);
+
   border: none;
   border-radius: var(--radius-sm);
+
   transition: background var(--transition-fast);
 }
 
@@ -42,29 +138,406 @@
   color: var(--text-primary);
 }
 
+/* ========================================
+   WHIP — PRISMATIC OBSIDIAN GLASS
+======================================== */
+
 .new-chat-button {
+  position: relative;
+  isolation: isolate;
+
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
+  justify-content: flex-start;
+
+  gap: 11px;
+
   width: 100%;
-  padding: 11px 14px;
-  background: var(--accent);
-  color: var(--accent-text);
-  border: none;
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  transition: background var(--transition-fast);
+  min-height: 48px;
+
+  padding: 7px 10px;
+
+  overflow: hidden;
+
+  /* Deep smoked glass body */
+
+  background:
+    linear-gradient(
+      180deg,
+      #252A33 0%,
+      #161A22 18%,
+      #0C0F15 48%,
+      #090B10 76%,
+      #191E27 100%
+    ) padding-box,
+
+    /* Uneven prismatic perimeter */
+
+    conic-gradient(
+      from 225deg at 50% 50%,
+
+      #343944 0deg,
+      #68717F 22deg,
+      #E3E7EF 43deg,
+      #AAB0C4 51deg,
+      #CAD7B4 58deg,
+      #626975 68deg,
+      #30353F 92deg,
+      #242832 140deg,
+      #454C59 175deg,
+      #8998B0 208deg,
+      #E0E8F5 224deg,
+      #AAB0C4 235deg,
+      #A7B99B 242deg,
+      #4D5563 256deg,
+      #282D36 300deg,
+      #343944 360deg
+
+    ) border-box;
+
+  border: 1px solid transparent;
+  border-radius: 18px;
+
+  color: #F3F4F6;
+
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+
+  cursor: pointer;
+
+  /* Physical glass thickness and depth */
+
+  box-shadow:
+  inset 0 2px 5px rgba(170, 176, 196, 0.10),
+  inset 0 -5px 10px rgba(0, 0, 0, 0.55),
+  inset 0 5px 12px rgba(0, 0, 0, 0.15),
+  0 2px 4px rgba(0, 0, 0, 0.45),
+  0 8px 20px rgba(0, 0, 0, 0.40);
+
+  transition:
+    transform 220ms
+      cubic-bezier(0.2, 0.75, 0.25, 1),
+    box-shadow 300ms ease;
 }
 
-.new-chat-button:not(:disabled):hover {
-  background: var(--accent-hover);
+/* ========================================
+   INNER REFRACTIVE GLASS RIM
+======================================== */
+
+.new-chat-button::before {
+  content: none;
 }
+
+/* ========================================
+   WHIP — NATURAL CHROMATIC DISPERSION
+======================================== */
+
+.new-chat-button::after {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+
+  z-index: -1;
+
+  border-radius: inherit;
+
+  pointer-events: none;
+
+  background:
+
+    /* Concentrated white light */
+
+    radial-gradient(
+      ellipse,
+      rgba(255, 255, 255, 0.95),
+      rgba(220, 230, 245, 0.30) 35%,
+      transparent 75%
+    ),
+
+    /* Cyan spectral dispersion */
+
+    radial-gradient(
+      ellipse,
+      rgba(105, 220, 255, 0.80),
+      rgba(105, 220, 255, 0.12) 48%,
+      transparent 75%
+    ),
+
+    /* Violet spectral dispersion */
+
+    radial-gradient(
+      ellipse,
+      rgba(174, 130, 255, 0.75),
+      rgba(174, 130, 255, 0.10) 48%,
+      transparent 75%
+    ),
+
+    /* Warm amber refraction */
+
+    radial-gradient(
+      ellipse,
+      rgba(255, 205, 135, 0.65),
+      transparent 75%
+    ),
+
+    /* Signature Whip lime */
+
+    radial-gradient(
+      ellipse,
+      rgba(187, 242, 58, 0.70),
+      rgba(187, 242, 58, 0.08) 48%,
+      transparent 75%
+    ),
+
+    /* Lower silver reflection */
+
+    radial-gradient(
+      ellipse,
+      rgba(235, 245, 255, 0.90),
+      rgba(170, 176, 196, 0.18) 45%,
+      transparent 75%
+    ),
+
+    /* Lower blue refraction */
+
+    radial-gradient(
+      ellipse,
+      rgba(115, 165, 255, 0.70),
+      transparent 75%
+    ),
+
+    /* Lower violet refraction */
+
+    radial-gradient(
+      ellipse,
+      rgba(205, 150, 255, 0.55),
+      transparent 75%
+    );
+
+  background-repeat: no-repeat;
+
+  background-position:
+    12% -4px,
+    20% -4px,
+    27% -4px,
+    35% -4px,
+    42% -4px,
+    88% calc(100% + 4px),
+    77% calc(100% + 4px),
+    68% calc(100% + 4px);
+
+  background-size:
+    22% 9px,
+    12% 8px,
+    10% 8px,
+    9% 7px,
+    13% 8px,
+    24% 9px,
+    12% 8px,
+    10% 7px;
+
+  opacity: 0.8;
+
+  filter: blur(0.6px);
+
+  transition:
+    background-size 750ms
+      cubic-bezier(0.2, 0.75, 0.25, 1),
+
+    background-position 750ms
+      cubic-bezier(0.2, 0.75, 0.25, 1),
+
+    opacity 400ms ease,
+
+    filter 500ms ease;
+}
+
+/* ========================================
+   HOVER — EXPANDING PRISM REFLECTIONS
+======================================== */
+
+@media (hover: hover) and (pointer: fine) {
+  .new-chat-button:not(:disabled):hover::after {
+    background-position:
+      4% -3px,
+      18% -3px,
+      32% -3px,
+      45% -3px,
+      58% -3px,
+      98% calc(100% + 3px),
+      80% calc(100% + 3px),
+      64% calc(100% + 3px);
+
+    background-size:
+      36% 12px,
+      24% 10px,
+      20% 10px,
+      16% 9px,
+      24% 10px,
+      38% 12px,
+      24% 10px,
+      18% 9px;
+
+    opacity: 1;
+
+    filter: blur(0.9px);
+  }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .new-chat-button::after {
+    transition: none;
+  }
+}
+
+/* ========================================
+   LIME PLUS ICON
+======================================== */
+
+.new-chat-button svg {
+  flex-shrink: 0;
+
+  width: 30px;
+  height: 30px;
+
+  padding: 6px;
+
+  box-sizing: border-box;
+
+  color: var(--brand-lime);
+
+  background: linear-gradient(
+    155deg,
+    rgba(187, 242, 58, 0.08),
+    rgba(187, 242, 58, 0.015)
+  );
+
+  border: 1px solid
+    rgba(187, 242, 58, 0.16);
+
+  border-radius: 11px;
+
+  box-shadow:
+    inset 0 1px 0
+      rgba(187, 242, 58, 0.08),
+
+    inset 0 -2px 4px
+      rgba(0, 0, 0, 0.18);
+
+  transition:
+    transform 220ms ease,
+    box-shadow 300ms ease;
+}
+
+/* Button label */
+
+.new-chat-button span {
+  min-width: 0;
+
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  font-weight: 700;
+
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* ========================================
+   SUBTLE GLASS ILLUMINATION
+======================================== */
+
+@media (hover: hover) and (pointer: fine) {
+  .new-chat-button:not(:disabled):hover {
+    transform: translateY(-1px);
+
+box-shadow:
+    inset 0 2px 6px rgba(170, 176, 196, 0.13),
+    inset 0 -5px 10px rgba(0, 0, 0, 0.45),
+    0 8px 22px rgba(0, 0, 0, 0.45);
+  }
+
+  .new-chat-button:not(:disabled):hover::before,
+  .new-chat-button:not(:disabled):hover::after {
+    opacity: 1;
+  }
+
+  .new-chat-button:not(:disabled):hover svg {
+    box-shadow:
+      inset 0 1px 0
+        rgba(187, 242, 58, 0.12),
+
+      0 0 8px
+        rgba(187, 242, 58, 0.08);
+  }
+}
+
+/* ========================================
+   TACTILE GLASS PRESS
+======================================== */
+
+.new-chat-button:not(:disabled):active {
+  transform: translateY(1px) scale(0.985);
+
+  box-shadow:
+    inset 0 2px 6px
+      rgba(0, 0, 0, 0.55),
+
+    inset 0 -1px 2px
+      rgba(170, 176, 196, 0.16),
+
+    0 2px 4px
+      rgba(0, 0, 0, 0.35);
+}
+
+.new-chat-button:not(:disabled):active svg {
+  transform: scale(0.94);
+}
+
+/* Keyboard accessibility */
+
+.new-chat-button:focus-visible {
+  outline: 2px solid var(--brand-lime);
+  outline-offset: 3px;
+}
+
+/* Disabled state */
+
+.new-chat-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .new-chat-button,
+  .new-chat-button::before,
+  .new-chat-button::after,
+  .new-chat-button svg {
+    transition: none;
+    animation: none;
+  }
+
+  .new-chat-button:not(:disabled):hover,
+  .new-chat-button:not(:disabled):active,
+  .new-chat-button:not(:disabled):active svg {
+    transform: none;
+  }
+}
+/* ========================================
+   SIDEBAR NAVIGATION
+======================================== */
 
 .sidebar-nav {
   display: flex;
   flex-direction: column;
+
   gap: var(--space-1);
   margin-top: var(--space-6);
 }
@@ -72,14 +545,19 @@
 .nav-item {
   display: flex;
   align-items: center;
+
   gap: var(--space-3);
   padding: 10px 12px;
+
   background: transparent;
   color: var(--text-secondary);
+
   border: none;
   border-radius: var(--radius-md);
+
   text-align: left;
   font-size: var(--text-sm);
+
   transition: background var(--transition-fast);
 }
 
@@ -91,6 +569,10 @@
 .nav-item:disabled {
   opacity: 0.65;
 }
+
+/* ========================================
+   GLASS DIVIDER
+======================================== */
 
 .sidebar-divider {
   height: 1px;
@@ -107,28 +589,45 @@
   );
 }
 
+/* ========================================
+   CONVERSATION HISTORY
+======================================== */
+
 .sidebar-history {
   flex: 1;
   min-height: 0;
+
   overflow-y: auto;
+
+  scrollbar-width: thin;
+
+  scrollbar-color:
+    var(--border-default) transparent;
 }
 
 .sidebar-label {
   padding: 0 10px;
+
   margin-bottom: var(--space-3);
+
   color: var(--text-muted);
+
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 1px;
+
   text-transform: uppercase;
 }
 
 .history-item {
   display: flex;
   align-items: center;
+
   gap: var(--space-3);
   padding: 10px 12px;
+
   border-radius: var(--radius-md);
+
   font-size: 13px;
 }
 
@@ -141,205 +640,6 @@
   color: var(--accent);
 }
 
-.sidebar-footer {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding-top: var(--space-4);
-  margin-top: var(--space-4);
-  border-top: 1px solid var(--border-subtle);
-}
-
-.workspace-avatar {
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-full);
-  background: var(--bg-active);
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.workspace-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.workspace-info span {
-  color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.workspace-info small {
-  color: var(--text-muted);
-  font-size: 11px;
-}
-/* Sidebar transitions */
-
-.sidebar {
-  transition: width var(--transition-normal);
-  overflow: hidden;
-}
-
-.sidebar-header,
-.sidebar-nav,
-.new-chat-button,
-.sidebar-footer {
-  flex-shrink: 0;
-}
-
-.sidebar svg {
-  flex-shrink: 0;
-}
-
-.brand-logo {
-  white-space: nowrap;
-}
-
-/* Collapsed desktop sidebar */
-
-.sidebar-collapsed {
-  width: var(--sidebar-collapsed-width);
-  padding: 12px 10px;
-}
-
-.sidebar-collapsed .sidebar-header {
-  flex-direction: column;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.sidebar-collapsed .brand-logo {
-  font-size: 25px;
-  letter-spacing: -1px;
-}
-
-.sidebar-collapsed .new-chat-button {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-}
-
-.sidebar-collapsed .sidebar-nav {
-  align-items: center;
-}
-
-.sidebar-collapsed .nav-item {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  justify-content: center;
-}
-
-.sidebar-collapsed .sidebar-footer {
-  margin-top: auto;
-  justify-content: center;
-}
-
-/* Mobile navigation drawer */
-
-.sidebar-mobile {
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 50;
-
-  width: min(280px, 85vw);
-  height: 100dvh;
-
-  box-shadow: var(--shadow-lg);
-  animation: sidebar-enter 220ms ease both;
-}
-
-.sidebar-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-
-  width: 100%;
-  height: 100%;
-
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(3px);
-  border: none;
-
-  animation: overlay-enter 180ms ease both;
-}
-
-@keyframes sidebar-enter {
-  from {
-    transform: translateX(-100%);
-  }
-
-  to {
-    transform: translateX(0);
-  }
-}
-
-@keyframes overlay-enter {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-.shortcuts-trigger {
-  flex-shrink: 0;
-}
-
-.shortcuts-trigger:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-
-.sidebar-shortcut-key {
-  margin-left: auto;
-  padding: 2px 5px;
-  background: var(--bg-hover);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  white-space: nowrap;
-}
-
-.sidebar-collapsed .shortcuts-trigger {
-  justify-content: center;
-}
-/* Account menu integration */
-
-.sidebar {
-  overflow: visible;
-  position: relative;
-  z-index: 30;
-}
-
-.sidebar-footer {
-  position: relative;
-  display: flex;
-  flex-shrink: 0;
-  margin-top: auto;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border-subtle);
-}
-
-.sidebar-collapsed .sidebar-footer {
-  width: 100%;
-}
-
-.sidebar-mobile {
-  position: fixed;
-  z-index: 50;
-}
 .history-item-title {
   flex: 1;
   min-width: 0;
@@ -349,38 +649,14 @@
   text-overflow: ellipsis;
 }
 
-.history-status {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-
-  padding: var(--space-3);
-
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  line-height: 1.6;
-}
-
-.history-retry {
-  padding: 0;
-  background: transparent;
-  border: none;
-
-  color: var(--accent);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-.history-retry:hover {
-  text-decoration: underline;
-}
 button.history-item {
   width: 100%;
+
   border: none;
   background: transparent;
 
   color: var(--text-secondary);
+
   text-align: left;
   cursor: pointer;
 
@@ -409,9 +685,47 @@ button.history-item:disabled {
   opacity: 0.65;
 }
 
+/* History loading and error states */
+
+.history-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  gap: var(--space-2);
+  padding: var(--space-3);
+
+  color: var(--text-muted);
+
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+
+.history-retry {
+  padding: 0;
+
+  background: transparent;
+  border: none;
+
+  color: var(--accent);
+
+  font-size: var(--text-xs);
+
+  cursor: pointer;
+}
+
+.history-retry:hover {
+  text-decoration: underline;
+}
+
 .history-spinner {
   color: var(--accent);
-  animation: history-spin 0.9s linear infinite;
+
+  animation:
+    history-spin
+    0.9s
+    linear
+    infinite;
 }
 
 @keyframes history-spin {
@@ -420,11 +734,6 @@ button.history-item:disabled {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .history-spinner {
-    animation: none;
-  }
-}
 /* Conversation history groups */
 
 .history-group {
@@ -436,6 +745,7 @@ button.history-item:disabled {
   padding: 0 10px;
 
   color: var(--text-muted);
+
   font-size: 11px;
   font-weight: 500;
   line-height: 1.5;
@@ -444,13 +754,16 @@ button.history-item:disabled {
 .history-group-items {
   display: flex;
   flex-direction: column;
+
   gap: 2px;
 }
 
 .history-group .history-item {
   min-height: 36px;
+
   padding: 9px 10px;
   gap: 10px;
+
   border-radius: var(--radius-md);
 }
 
@@ -458,42 +771,220 @@ button.history-item:disabled {
   color: var(--accent);
 }
 
-/* Refined history scrollbar */
+/* ========================================
+   KEYBOARD SHORTCUTS
+======================================== */
 
-.sidebar-history {
-  scrollbar-width: thin;
-  scrollbar-color:
-    var(--border-default) transparent;
+.shortcuts-trigger {
+  flex-shrink: 0;
 }
-/* Whip brand assets */
 
-.brand-logo {
+.shortcuts-trigger:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.sidebar-shortcut-key {
+  margin-left: auto;
+
+  padding: 2px 5px;
+
+  background: var(--bg-hover);
+
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+
+  color: var(--text-muted);
+
+  font-family: var(--font-mono);
+  font-size: 10px;
+
+  white-space: nowrap;
+}
+
+/* ========================================
+   ACCOUNT SECTION
+======================================== */
+
+.sidebar-footer {
+  position: relative;
+
   display: flex;
   align-items: center;
 
+  flex-shrink: 0;
+
+  gap: var(--space-3);
+
+  margin-top: auto;
+  padding-top: var(--space-3);
+
+  border-top: 1px solid var(--border-subtle);
+}
+
+.workspace-avatar {
+  width: 36px;
+  height: 36px;
+
+  flex-shrink: 0;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: var(--radius-full);
+
+  background: var(--bg-active);
+  color: var(--accent);
+
+  font-weight: 600;
+}
+
+.workspace-info {
+  flex: 1;
   min-width: 0;
+
+  display: flex;
+  flex-direction: column;
 }
 
-.sidebar-brand-wordmark {
-  display: block;
+.workspace-info span {
+  color: var(--text-primary);
 
-  width: 104px;
-  height: 40px;
-
-  object-fit: contain;
-  object-position: left center;
+  font-size: 13px;
+  font-weight: 500;
 }
 
-.sidebar-brand-icon {
-  display: block;
-
-  width: 34px;
-  height: 34px;
-
-  object-fit: contain;
+.workspace-info small {
+  color: var(--text-muted);
+  font-size: 11px;
 }
+
 /* ========================================
-   WHIP — FLOATING SILVERGLASS SIDEBAR
+   COLLAPSED DESKTOP SIDEBAR
+======================================== */
+
+.sidebar-collapsed {
+  width: var(--sidebar-collapsed-width);
+
+  padding: 12px 10px;
+}
+
+.sidebar-collapsed .sidebar-header {
+  flex-direction: column;
+
+  gap: var(--space-3);
+
+  margin-bottom: var(--space-4);
+}
+
+.sidebar-collapsed .brand-logo {
+  font-size: 25px;
+  letter-spacing: -1px;
+}
+
+.sidebar-collapsed .new-chat-button {
+  width: 44px;
+  height: 44px;
+
+  min-height: 44px;
+
+  padding: 0;
+
+  justify-content: center;
+
+  border-radius: 15px;
+}
+
+.sidebar-collapsed .sidebar-nav {
+  align-items: center;
+}
+
+.sidebar-collapsed .nav-item {
+  width: 44px;
+  height: 44px;
+
+  padding: 0;
+
+  justify-content: center;
+}
+
+.sidebar-collapsed .shortcuts-trigger {
+  justify-content: center;
+}
+
+.sidebar-collapsed .sidebar-footer {
+  width: 100%;
+
+  margin-top: auto;
+
+  justify-content: center;
+}
+
+/* ========================================
+   MOBILE NAVIGATION DRAWER
+======================================== */
+
+.sidebar-mobile {
+  position: fixed;
+
+  top: 0;
+  bottom: 0;
+  left: 0;
+
+  z-index: 50;
+
+  width: min(280px, 85vw);
+  height: 100dvh;
+
+  box-shadow: var(--shadow-lg);
+
+  animation:
+    sidebar-enter
+    220ms ease both;
+}
+
+.sidebar-overlay {
+  position: fixed;
+  inset: 0;
+
+  z-index: 40;
+
+  width: 100%;
+  height: 100%;
+
+  background: rgba(0, 0, 0, 0.65);
+
+  backdrop-filter: blur(3px);
+
+  border: none;
+
+  animation:
+    overlay-enter
+    180ms ease both;
+}
+
+@keyframes sidebar-enter {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes overlay-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* ========================================
+   FLOATING SILVERGLASS SIDEBAR
 ======================================== */
 
 .whip-glass-app .sidebar:not(.sidebar-mobile) {
@@ -554,10 +1045,16 @@ button.history-item:disabled {
 
 /* Translucency support */
 
-@supports (backdrop-filter: blur(1px)) {
+@supports (
+  (backdrop-filter: blur(1px)) or
+  (-webkit-backdrop-filter: blur(1px))
+) {
   .whip-glass-app
   .sidebar:not(.sidebar-mobile)::before {
     backdrop-filter:
+      blur(20px) saturate(110%);
+
+    -webkit-backdrop-filter:
       blur(20px) saturate(110%);
 
     background:
@@ -570,18 +1067,337 @@ button.history-item:disabled {
   }
 }
 
-/* Collapsed floating sidebar */
-
 .whip-glass-app
 .sidebar-collapsed:not(.sidebar-mobile) {
   border-radius: 20px;
 }
 
-/* Reduced motion support */
+/* ========================================
+   PREMIUM SIDEBAR HEADER
+======================================== */
+
+.whip-glass-app
+.sidebar:not(.sidebar-mobile)
+.sidebar-header {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr) 36px;
+
+  align-items: center;
+
+  min-height: 44px;
+
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.whip-glass-app
+.sidebar:not(.sidebar-mobile)
+.brand-logo {
+  display: flex;
+  align-items: center;
+
+  min-width: 0;
+}
+
+.whip-glass-app
+.sidebar-collapsed:not(.sidebar-mobile)
+.sidebar-header {
+  grid-template-columns: minmax(0, 1fr);
+
+  justify-items: center;
+
+  gap: 12px;
+
+  margin-bottom: 18px;
+}
+
+/* ========================================
+   GLASS SIDEBAR TOGGLE
+======================================== */
+
+.whip-glass-app
+.sidebar:not(.sidebar-mobile)
+.sidebar-toggle {
+  display: grid;
+  place-items: center;
+
+  width: 36px;
+  height: 36px;
+
+  flex-shrink: 0;
+
+  background: rgba(170, 176, 196, 0.035);
+
+  color: var(--text-secondary);
+
+  border: 1px solid
+    rgba(170, 176, 196, 0.09);
+
+  border-radius: 12px;
+
+  transition:
+    background 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease,
+    box-shadow 200ms ease,
+    transform 250ms
+      cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .whip-glass-app
+  .sidebar:not(.sidebar-mobile)
+  .sidebar-toggle:hover {
+    background: rgba(170, 176, 196, 0.1);
+
+    color: var(--brand-lime);
+
+    border-color:
+      rgba(170, 176, 196, 0.22);
+
+    box-shadow:
+      inset 0 1px 0
+        rgba(170, 176, 196, 0.12);
+
+    transform: scale(1.05);
+  }
+}
+
+.whip-glass-app
+.sidebar:not(.sidebar-mobile)
+.sidebar-toggle:active {
+  transform: scale(0.92);
+}
+
+.whip-glass-app
+.sidebar:not(.sidebar-mobile)
+.sidebar-toggle svg {
+  animation:
+    whip-toggle-icon-enter
+    220ms ease both;
+}
+
+@keyframes whip-toggle-icon-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ========================================
+   ACCESSIBILITY — REDUCED MOTION
+======================================== */
 
 @media (prefers-reduced-motion: reduce) {
+  .sidebar-brand-wordmark,
+  .sidebar-brand-icon,
+  .history-spinner,
+  .sidebar-mobile,
+  .sidebar-overlay,
+
   .whip-glass-app
-  .sidebar:not(.sidebar-mobile) {
+  .sidebar:not(.sidebar-mobile)
+  .sidebar-toggle svg {
+    animation: none;
+  }
+
+  .whip-glass-app
+  .sidebar:not(.sidebar-mobile),
+
+  .whip-glass-app
+  .sidebar:not(.sidebar-mobile)
+  .sidebar-toggle,
+
+  .new-chat-button,
+  .new-chat-button::before,
+  .new-chat-button::after,
+  .new-chat-button svg {
     transition: none;
+  }
+
+  .whip-glass-app
+  .sidebar:not(.sidebar-mobile)
+  .sidebar-toggle:hover,
+
+  .whip-glass-app
+  .sidebar:not(.sidebar-mobile)
+  .sidebar-toggle:active,
+
+  .new-chat-button:not(:disabled):hover,
+  .new-chat-button:not(:disabled):active,
+  .new-chat-button:not(:disabled):hover svg,
+  .new-chat-button:not(:disabled):active svg {
+    transform: none;
+  }
+
+}
+/* ========================================
+   WHIP — CURSOR REACTIVE PRISM GLASS
+======================================== */
+
+.new-chat-button {
+  --prism-x: 50%;
+  --prism-y: 50%;
+
+  background:
+    linear-gradient(
+      180deg,
+      #20242C 0%,
+      #13171E 25%,
+      #090B11 75%,
+      #161B23 100%
+    );
+
+  border: 1px solid rgba(170, 176, 196, 0.22);
+
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.25),
+    inset 0 -5px 10px rgba(0, 0, 0, 0.40),
+    0 3px 6px rgba(0, 0, 0, 0.35),
+    0 8px 18px rgba(0, 0, 0, 0.25);
+}
+
+/* No secondary border */
+
+.new-chat-button::before {
+  content: none;
+}
+
+/* Cursor-reactive optical dispersion */
+
+.new-chat-button::after {
+  content: "";
+
+  position: absolute;
+  inset: -1px;
+
+  z-index: -1;
+
+  border-radius: inherit;
+
+  padding: 4px;
+
+  box-sizing: border-box;
+
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      ellipse 38px 32px at
+      var(--prism-x) var(--prism-y),
+      rgba(255, 255, 255, 0.95),
+      transparent 100%
+    ),
+
+    radial-gradient(
+      ellipse 65px 45px at
+      calc(var(--prism-x) - 18px)
+      var(--prism-y),
+      rgba(110, 210, 255, 0.85),
+      transparent 100%
+    ),
+
+    radial-gradient(
+      ellipse 75px 48px at
+      calc(var(--prism-x) + 22px)
+      var(--prism-y),
+      rgba(185, 135, 255, 0.75),
+      transparent 100%
+    ),
+
+    radial-gradient(
+      ellipse 100px 55px at
+      calc(var(--prism-x) + 42px)
+      var(--prism-y),
+      rgba(187, 242, 58, 0.65),
+      transparent 100%
+    ),
+
+    radial-gradient(
+      ellipse 85px 50px at
+      calc(var(--prism-x) - 42px)
+      var(--prism-y),
+      rgba(255, 195, 125, 0.55),
+      transparent 100%
+    );
+
+  background-size: auto;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  /* Restrict light to the glass perimeter */
+
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+
+  -webkit-mask-composite: xor;
+
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+
+  mask-composite: exclude;
+
+  /* Completely invisible at rest */
+
+  opacity: 0;
+
+  filter: blur(0.8px);
+
+  transition:
+    opacity 450ms ease,
+    filter 350ms ease;
+}
+
+/* ========================================
+   OPTICAL DISTURBANCE ON HOVER
+======================================== */
+
+@media (hover: hover) and (pointer: fine) {
+  .new-chat-button:not(:disabled):hover {
+    border-color: rgba(170, 176, 196, 0.22);
+
+    transform: none;
+
+    box-shadow:
+      inset 0 2px 6px rgba(0, 0, 0, 0.25),
+      inset 0 -5px 10px rgba(0, 0, 0, 0.40),
+      0 3px 6px rgba(0, 0, 0, 0.35),
+      0 8px 18px rgba(0, 0, 0, 0.25);
+  }
+
+  .new-chat-button:not(:disabled):hover::after {
+    background-size: auto;
+    background-position: center;
+
+    opacity: 1;
+
+    filter: blur(0.5px);
+  }
+}
+
+/* Preserve tactile feedback */
+
+.new-chat-button:not(:disabled):active {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .new-chat-button::after {
+    display: none;
+  }
+
+  .new-chat-button:not(:disabled):active {
+    transform: none;
   }
 }

@@ -78,6 +78,33 @@ function Sidebar({
     : collapsed
       ? "Expand sidebar"
       : "Collapse sidebar";
+      function handleNewChatPrism(event) {
+  if (
+    event.pointerType !== "mouse" ||
+    event.currentTarget.disabled ||
+    window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches
+  ) {
+    return;
+  }
+
+  const button = event.currentTarget;
+  const rect = button.getBoundingClientRect();
+
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+
+  button.style.setProperty(
+    "--prism-x",
+    `${x}px`
+  );
+
+  button.style.setProperty(
+    "--prism-y",
+    `${y}px`
+  );
+}
 
   return (
     <aside
@@ -99,15 +126,19 @@ function Sidebar({
         <div className="brand-logo">
   {collapsed ? (
     <img
+      key="whip-icon"
       src="/brand/whip-icon.png"
       alt="Whip"
       className="sidebar-brand-icon"
+      draggable={false}
     />
   ) : (
     <img
+      key="whip-wordmark"
       src="/brand/whip-wordmark.png"
       alt="Whip"
       className="sidebar-brand-wordmark"
+      draggable={false}
     />
   )}
 </div>
@@ -133,6 +164,8 @@ function Sidebar({
         disabled={isLoading}
         title={`New chat (${modifierKey} + Shift + O)`}
         aria-label="New chat"
+        onPointerEnter={handleNewChatPrism}
+        onPointerMove={handleNewChatPrism}
       >
         <Plus size={19} />
 
