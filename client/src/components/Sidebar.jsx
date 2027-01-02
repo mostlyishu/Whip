@@ -105,6 +105,41 @@ function Sidebar({
     `${y}px`
   );
 }
+function handleNavigationLight(event) {
+  if (
+    event.pointerType !== "mouse" ||
+    window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches
+  ) {
+    return;
+  }
+
+  const item = event.target.closest(".nav-item");
+
+  if (
+    !item ||
+    item.disabled ||
+    !event.currentTarget.contains(item)
+  ) {
+    return;
+  }
+
+  const rect = item.getBoundingClientRect();
+
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+
+  item.style.setProperty(
+    "--nav-light-x",
+    `${x}px`
+  );
+
+  item.style.setProperty(
+    "--nav-light-y",
+    `${y}px`
+  );
+}
 
   return (
     <aside
@@ -183,6 +218,7 @@ function Sidebar({
           aria-label="Search chats"
           aria-haspopup="dialog"
           title={`Search chats (${modifierKey} + K)`}
+          onPointerMove={handleNavigationLight}
         >
           <Search size={18} />
 

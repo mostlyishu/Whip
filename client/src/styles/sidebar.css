@@ -531,43 +531,266 @@ box-shadow:
   }
 }
 /* ========================================
-   SIDEBAR NAVIGATION
+   WHIP — SILVERGLASS NAVIGATION
 ======================================== */
 
 .sidebar-nav {
   display: flex;
   flex-direction: column;
 
-  gap: var(--space-1);
+  gap: 4px;
   margin-top: var(--space-6);
 }
 
+/* Navigation foundation */
+
 .nav-item {
+  --nav-light-x: 50%;
+  --nav-light-y: 50%;
+
+  position: relative;
+  isolation: isolate;
+
   display: flex;
   align-items: center;
 
   gap: var(--space-3);
+
+  min-height: 42px;
   padding: 10px 12px;
+
+  overflow: hidden;
 
   background: transparent;
   color: var(--text-secondary);
 
-  border: none;
-  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  border-radius: 12px;
 
   text-align: left;
   font-size: var(--text-sm);
+  font-weight: 450;
 
-  transition: background var(--transition-fast);
+  cursor: pointer;
+
+  transition:
+    background 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease,
+    box-shadow 250ms ease,
+    transform 220ms
+      cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 
-.nav-item:not(:disabled):hover {
-  background: var(--bg-hover);
+/* ========================================
+   CURSOR-REACTIVE SILVER ILLUMINATION
+======================================== */
+
+.nav-item::before {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+
+  z-index: -1;
+
+  border-radius: inherit;
+
+  background: radial-gradient(
+    ellipse 110px 65px at
+    var(--nav-light-x)
+    var(--nav-light-y),
+
+    rgba(170, 176, 196, 0.16),
+    rgba(170, 176, 196, 0.045) 45%,
+    transparent 100%
+  );
+
+  opacity: 0;
+
+  pointer-events: none;
+
+  transition: opacity 300ms ease;
+}
+
+/* ========================================
+   SIGNATURE LIME INDICATOR
+======================================== */
+
+.nav-item::after {
+  content: "";
+
+  position: absolute;
+
+  left: 0;
+  top: 28%;
+  bottom: 28%;
+
+  width: 2px;
+
+  border-radius: 4px;
+
+  background: var(--brand-lime);
+
+  box-shadow:
+    0 0 8px rgba(187, 242, 58, 0.25);
+
+  opacity: 0;
+
+  transform: scaleY(0.3);
+
+  pointer-events: none;
+
+  transition:
+    opacity 220ms ease,
+    transform 280ms
+      cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+/* ========================================
+   ICON MICRO-INTERACTIONS
+======================================== */
+
+.nav-item svg {
+  flex-shrink: 0;
+
+  transition:
+    color 220ms ease,
+    transform 280ms
+      cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.nav-item span {
+  min-width: 0;
+
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ========================================
+   DESKTOP HOVER
+======================================== */
+
+@media (hover: hover) and (pointer: fine) {
+  .nav-item:not(:disabled):hover {
+    background: rgba(170, 176, 196, 0.035);
+
+    color: var(--text-primary);
+
+    border-color:
+      rgba(170, 176, 196, 0.09);
+
+    box-shadow:
+      inset 0 1px 0
+        rgba(170, 176, 196, 0.045);
+  }
+
+  .nav-item:not(:disabled):hover::before {
+    opacity: 1;
+  }
+
+  .nav-item:not(:disabled):hover::after {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+
+  .nav-item:not(:disabled):hover svg {
+    color: var(--brand-lime);
+
+    transform: translateX(2px);
+  }
+}
+
+/* ========================================
+   TACTILE PRESS FEEDBACK
+======================================== */
+
+.nav-item:not(:disabled):active {
+  transform: scale(0.98);
+
+  background: rgba(170, 176, 196, 0.07);
+}
+
+.nav-item:not(:disabled):active svg {
+  transform: scale(0.92);
+}
+
+/* ========================================
+   KEYBOARD ACCESSIBILITY
+======================================== */
+
+.nav-item:focus-visible {
+  outline: 1px solid var(--brand-lime);
+  outline-offset: 2px;
+
   color: var(--text-primary);
 }
 
+.nav-item:focus-visible::after {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+/* ========================================
+   DISABLED NAVIGATION
+======================================== */
+
 .nav-item:disabled {
-  opacity: 0.65;
+  opacity: 0.55;
+
+  cursor: default;
+
+  background: transparent;
+  border-color: transparent;
+
+  box-shadow: none;
+}
+
+.nav-item:disabled::before,
+.nav-item:disabled::after {
+  opacity: 0;
+}
+
+/* ========================================
+   COLLAPSED NAVIGATION REFINEMENT
+======================================== */
+
+@media (hover: hover) and (pointer: fine) {
+  .sidebar-collapsed
+  .nav-item:not(:disabled):hover svg {
+    transform: scale(1.08);
+  }
+}
+
+/* ========================================
+   REDUCED MOTION SUPPORT
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-item,
+  .nav-item::before,
+  .nav-item::after,
+  .nav-item svg {
+    transition: none;
+  }
+
+  .nav-item:not(:disabled):active,
+  .nav-item:not(:disabled):hover svg,
+  .nav-item:not(:disabled):active svg,
+
+  .sidebar-collapsed
+  .nav-item:not(:disabled):hover svg {
+    transform: none;
+  }
+
+  .nav-item::before {
+    display: none;
+  }
+
+  .nav-item::after {
+    transform: none;
+  }
 }
 
 /* ========================================
