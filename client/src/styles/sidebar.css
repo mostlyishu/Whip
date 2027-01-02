@@ -813,7 +813,7 @@ box-shadow:
 }
 
 /* ========================================
-   CONVERSATION HISTORY
+   WHIP — SILVERGLASS CONVERSATION HISTORY
 ======================================== */
 
 .sidebar-history {
@@ -821,47 +821,141 @@ box-shadow:
   min-height: 0;
 
   overflow-y: auto;
+  overflow-x: hidden;
 
   scrollbar-width: thin;
 
   scrollbar-color:
-    var(--border-default) transparent;
+    rgba(170, 176, 196, 0.15)
+    transparent;
 }
+
+/* Custom scrollbar */
+
+.sidebar-history::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-history::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-history::-webkit-scrollbar-thumb {
+  background: rgba(170, 176, 196, 0.15);
+
+  border-radius: 10px;
+}
+
+.sidebar-history::-webkit-scrollbar-thumb:hover {
+  background: rgba(170, 176, 196, 0.30);
+}
+
+/* ========================================
+   HISTORY SECTION HEADING
+======================================== */
 
 .sidebar-label {
   padding: 0 10px;
 
-  margin-bottom: var(--space-3);
+  margin-bottom: 12px;
+
+  color: var(--text-secondary);
+
+  font-size: 12px;
+  font-weight: 600;
+
+  letter-spacing: -0.01em;
+
+  text-transform: none;
+}
+
+/* ========================================
+   CONVERSATION GROUPS
+======================================== */
+
+.history-group {
+  margin-bottom: 18px;
+}
+
+.history-group-label {
+  margin: 0 0 7px;
+  padding: 0 10px;
 
   color: var(--text-muted);
 
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 1px;
+  font-weight: 500;
 
-  text-transform: uppercase;
+  letter-spacing: 0.015em;
+  line-height: 1.5;
 }
 
+.history-group-items {
+  display: flex;
+  flex-direction: column;
+
+  gap: 3px;
+}
+
+/* ========================================
+   CONVERSATION ROW FOUNDATION
+======================================== */
+
 .history-item {
+  --history-light-x: 50%;
+  --history-light-y: 50%;
+
+  position: relative;
+  isolation: isolate;
+
   display: flex;
   align-items: center;
 
-  gap: var(--space-3);
-  padding: 10px 12px;
+  gap: 10px;
 
-  border-radius: var(--radius-md);
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+
+  padding: 9px 11px;
+
+  box-sizing: border-box;
+
+  background: transparent;
+
+  border: 1px solid transparent;
+  border-radius: 11px;
+
+  color: var(--text-secondary);
 
   font-size: 13px;
+  font-weight: 400;
+
+  text-align: left;
+
+  transition:
+    background 220ms ease,
+    color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 250ms ease,
+    transform 180ms ease;
 }
 
-.history-item.active {
-  background: var(--bg-active);
-  color: var(--text-primary);
+button.history-item {
+  cursor: pointer;
 }
 
-.history-item.active svg {
-  color: var(--accent);
+.history-group .history-item {
+  min-height: 38px;
+
+  padding: 9px 11px;
+
+  gap: 10px;
+
+  border-radius: 11px;
 }
+
+/* Conversation title */
 
 .history-item-title {
   flex: 1;
@@ -870,45 +964,184 @@ box-shadow:
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+
+  line-height: 1.45;
 }
 
-button.history-item {
-  width: 100%;
+/* ========================================
+   CURSOR-REACTIVE SILVER ILLUMINATION
+======================================== */
 
-  border: none;
-  background: transparent;
+.history-item::before {
+  content: "";
 
-  color: var(--text-secondary);
+  position: absolute;
+  inset: 0;
 
-  text-align: left;
-  cursor: pointer;
+  z-index: -1;
+
+  border-radius: inherit;
+
+  background: radial-gradient(
+    ellipse 110px 48px at
+    var(--history-light-x)
+    var(--history-light-y),
+
+    rgba(170, 176, 196, 0.13),
+    rgba(170, 176, 196, 0.035) 48%,
+    transparent 100%
+  );
+
+  opacity: 0;
+
+  pointer-events: none;
+
+  transition: opacity 280ms ease;
+}
+
+/* ========================================
+   ACTIVE CONVERSATION INDICATOR
+======================================== */
+
+.history-item::after {
+  content: "";
+
+  position: absolute;
+
+  left: 0;
+  top: 25%;
+  bottom: 25%;
+
+  width: 2px;
+
+  border-radius: 4px;
+
+  background: var(--brand-lime);
+
+  box-shadow:
+    0 0 7px rgba(187, 242, 58, 0.20);
+
+  opacity: 0;
+
+  transform: scaleY(0.3);
+
+  pointer-events: none;
 
   transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
+    opacity 220ms ease,
+    transform 300ms
+      cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 
+/* ========================================
+   SELECTED CONVERSATION
+======================================== */
+
+.history-item.active,
 button.history-item.active {
-  background: var(--bg-active);
+  background: linear-gradient(
+    100deg,
+    rgba(187, 242, 58, 0.055),
+    rgba(170, 176, 196, 0.045)
+  );
+
+  border-color:
+    rgba(170, 176, 196, 0.10);
+
   color: var(--text-primary);
+
+  box-shadow:
+    inset 0 1px 0
+      rgba(170, 176, 196, 0.035);
 }
 
-button.history-item:not(:disabled):hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
+.history-item.active::after {
+  opacity: 1;
+
+  transform: scaleY(1);
 }
+
+.history-item.active .history-item-title {
+  font-weight: 500;
+}
+
+.history-item.active svg {
+  color: var(--brand-lime);
+}
+
+/* Pinned conversation */
+
+.history-item .history-pin-icon {
+  color: var(--brand-lime);
+
+  opacity: 0.85;
+}
+
+/* ========================================
+   DESKTOP HOVER INTERACTIONS
+======================================== */
+
+@media (hover: hover) and (pointer: fine) {
+  button.history-item:not(:disabled):hover {
+    background: rgba(170, 176, 196, 0.045);
+
+    color: var(--text-primary);
+
+    border-color:
+      rgba(170, 176, 196, 0.065);
+  }
+
+  button.history-item:not(:disabled):hover::before {
+    opacity: 1;
+  }
+
+  button.history-item.active:not(:disabled):hover {
+    background: linear-gradient(
+      100deg,
+      rgba(187, 242, 58, 0.075),
+      rgba(170, 176, 196, 0.065)
+    );
+
+    border-color:
+      rgba(170, 176, 196, 0.14);
+  }
+}
+
+/* ========================================
+   PRESS FEEDBACK
+======================================== */
+
+button.history-item:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+/* ========================================
+   KEYBOARD ACCESSIBILITY
+======================================== */
 
 button.history-item:focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: -1px;
+  outline: 1px solid var(--brand-lime);
+
+  outline-offset: -2px;
+
+  color: var(--text-primary);
 }
+
+/* Disabled conversation */
 
 button.history-item:disabled {
   cursor: default;
+
   opacity: 0.65;
 }
 
-/* History loading and error states */
+button.history-item:disabled::before {
+  opacity: 0;
+}
+
+/* ========================================
+   HISTORY LOADING AND ERROR STATES
+======================================== */
 
 .history-status {
   display: flex;
@@ -916,6 +1149,7 @@ button.history-item:disabled {
   align-items: flex-start;
 
   gap: var(--space-2);
+
   padding: var(--space-3);
 
   color: var(--text-muted);
@@ -930,7 +1164,7 @@ button.history-item:disabled {
   background: transparent;
   border: none;
 
-  color: var(--accent);
+  color: var(--brand-lime);
 
   font-size: var(--text-xs);
 
@@ -941,8 +1175,13 @@ button.history-item:disabled {
   text-decoration: underline;
 }
 
+.history-retry:focus-visible {
+  outline: 1px solid var(--brand-lime);
+  outline-offset: 3px;
+}
+
 .history-spinner {
-  color: var(--accent);
+  color: var(--brand-lime);
 
   animation:
     history-spin
@@ -957,41 +1196,32 @@ button.history-item:disabled {
   }
 }
 
-/* Conversation history groups */
+/* ========================================
+   REDUCED MOTION SUPPORT
+======================================== */
 
-.history-group {
-  margin-bottom: var(--space-4);
-}
+@media (prefers-reduced-motion: reduce) {
+  .history-item,
+  .history-item::before,
+  .history-item::after {
+    transition: none;
+  }
 
-.history-group-label {
-  margin: 0 0 6px;
-  padding: 0 10px;
+  .history-item::before {
+    display: none;
+  }
 
-  color: var(--text-muted);
+  .history-item::after {
+    transform: none;
+  }
 
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.5;
-}
+  button.history-item:not(:disabled):active {
+    transform: none;
+  }
 
-.history-group-items {
-  display: flex;
-  flex-direction: column;
-
-  gap: 2px;
-}
-
-.history-group .history-item {
-  min-height: 36px;
-
-  padding: 9px 10px;
-  gap: 10px;
-
-  border-radius: var(--radius-md);
-}
-
-.history-item .history-pin-icon {
-  color: var(--accent);
+  .history-spinner {
+    animation: none;
+  }
 }
 
 /* ========================================

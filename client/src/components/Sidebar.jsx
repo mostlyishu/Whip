@@ -140,6 +140,42 @@ function handleNavigationLight(event) {
     `${y}px`
   );
 }
+function handleHistoryLight(event) {
+  if (
+    event.pointerType !== "mouse" ||
+    window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches
+  ) {
+    return;
+  }
+
+  const item =
+    event.target.closest(".history-item");
+
+  if (
+    !item ||
+    item.disabled ||
+    !event.currentTarget.contains(item)
+  ) {
+    return;
+  }
+
+  const rect = item.getBoundingClientRect();
+
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+
+  item.style.setProperty(
+    "--history-light-x",
+    `${x}px`
+  );
+
+  item.style.setProperty(
+    "--history-light-y",
+    `${y}px`
+  );
+}
 
   return (
     <aside
@@ -282,6 +318,7 @@ function handleNavigationLight(event) {
         <section
           className="sidebar-history"
           aria-label="Conversation history"
+          onPointerMove={handleHistoryLight}
         >
           <h3 className="sidebar-label">
             Recent chats
