@@ -1,4 +1,3 @@
-
 import {
   useState,
   useRef,
@@ -7,7 +6,7 @@ import {
 } from "react";
 
 import {
-  ChevronsUpDown,
+  ArrowUpRight,
   UserRound,
   Settings,
   LogOut,
@@ -22,6 +21,7 @@ function AccountMenu({ collapsed = false }) {
   const { user, signOut } = useAuth();
 
   const [isOpen, setIsOpen] = useState(false);
+
   const [isSigningOut, setIsSigningOut] =
     useState(false);
 
@@ -34,6 +34,7 @@ function AccountMenu({ collapsed = false }) {
   const panelId = useId();
 
   const email = user?.email || "";
+
   const metadata = user?.user_metadata ?? {};
 
   const displayName =
@@ -58,10 +59,12 @@ function AccountMenu({ collapsed = false }) {
     .join("")
     .toUpperCase();
 
+  /* ======================================
+     POPOVER LIFECYCLE
+  ====================================== */
+
   useEffect(() => {
     if (!isOpen) return;
-
-    signOutRef.current?.focus();
 
     function handleOutsideClick(event) {
       if (
@@ -85,13 +88,62 @@ function AccountMenu({ collapsed = false }) {
     };
   }, [isOpen]);
 
+  /* ======================================
+   OBSIDIAN CAPSULE PRISM TRACKING
+====================================== */
+
+function handleAccountPrism(event) {
+  if (
+    event.pointerType !== "mouse" ||
+    window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches
+  ) {
+    return;
+  }
+
+  const button = event.currentTarget;
+
+  const rect = button.getBoundingClientRect();
+
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+
+  button.style.setProperty(
+    "--account-prism-x",
+    `${x}px`
+  );
+
+  button.style.setProperty(
+    "--account-prism-y",
+    `${y}px`
+  );
+}
+
+  /* ======================================
+     KEYBOARD INTERACTION
+  ====================================== */
+
   function handleKeyDown(event) {
     if (event.key === "Escape" && isOpen) {
       event.preventDefault();
       event.stopPropagation();
 
-      setIsOpen(false);
       triggerRef.current?.focus();
+
+      setIsOpen(false);
+
+      return;
+    }
+
+    if (
+      event.key === "ArrowDown" &&
+      isOpen &&
+      event.target === triggerRef.current
+    ) {
+      event.preventDefault();
+
+      signOutRef.current?.focus();
     }
   }
 
@@ -105,6 +157,10 @@ function AccountMenu({ collapsed = false }) {
       setIsOpen(false);
     }
   }
+
+  /* ======================================
+     SIGN OUT
+  ====================================== */
 
   async function handleSignOut() {
     if (isSigningOut) return;
@@ -123,30 +179,39 @@ function AccountMenu({ collapsed = false }) {
     }
   }
 
+  /* ======================================
+     ACCOUNT INTERFACE
+  ====================================== */
+
   return (
     <div
       ref={menuRef}
       className={`account-menu ${
-        collapsed ? "account-menu-collapsed" : ""
+        collapsed
+          ? "account-menu-collapsed"
+          : ""
       }`}
       onKeyDown={handleKeyDown}
       onBlur={handleBlur}
     >
+      {/* Account trigger */}
+
       <button
         ref={triggerRef}
         type="button"
-        className={`account-trigger ${
-          isOpen ? "account-trigger-active" : ""
-        }`}
+        className={`account-trigger ${isOpen
+            ? "account-trigger-active"
+            : ""
+          }`}
         onClick={() => {
           setError("");
           setIsOpen((current) => !current);
         }}
+        onPointerEnter={handleAccountPrism}
+        onPointerMove={handleAccountPrism}
         aria-label={`Account options for ${displayName}`}
         aria-expanded={isOpen}
-        aria-controls={
-          isOpen ? panelId : undefined
-        }
+        aria-controls={panelId}
         title={collapsed ? displayName : undefined}
       >
         <div
@@ -160,11 +225,13 @@ function AccountMenu({ collapsed = false }) {
           <>
             <div className="account-info">
               <strong>{displayName}</strong>
+
               <span>Personal workspace</span>
             </div>
 
-            <ChevronsUpDown
+            <ArrowUpRight
               size={16}
+              strokeWidth={1.7}
               className="account-chevron"
               aria-hidden="true"
             />
@@ -172,74 +239,105 @@ function AccountMenu({ collapsed = false }) {
         )}
       </button>
 
-      {isOpen && (
-        <div
-          id={panelId}
-          className="account-popover"
-          role="group"
-          aria-label="Account options"
+      {/* Floating account popover */}
+
+      <div
+        id={panelId}
+        className={`account-popover ${
+          isOpen
+            ? "account-popover-open"
+            : ""
+        }`}
+        role="group"
+        aria-label="Account options"
+        aria-hidden={!isOpen}
+        inert={!isOpen}
+      >
+        {/* Account identity */}
+
+        <div className="account-popover-header">
+          <strong>{displayName}</strong>
+
+          <span>{email}</span>
+        </div>
+
+        <div className="account-divider" />
+
+        {/* Profile */}
+
+        <button
+          type="button"
+          className="account-menu-item"
+          disabled
+          title="Profile coming soon"
         >
-          <div className="account-popover-header">
-            <strong>{displayName}</strong>
-            <span>{email}</span>
-          </div>
+          <UserRound
+            size={17}
+            aria-hidden="true"
+          />
 
-          <div className="account-divider" />
+          <span>My profile</span>
+        </button>
 
-          <button
-            type="button"
-            className="account-menu-item"
-            disabled
-            title="Profile coming soon"
+        {/* Settings */}
+
+        <button
+          type="button"
+          className="account-menu-item"
+          disabled
+          title="Settings coming soon"
+        >
+          <Settings
+            size={17}
+            aria-hidden="true"
+          />
+
+          <span>Settings</span>
+        </button>
+
+        <div className="account-divider" />
+
+        {/* Error state */}
+
+        {error && (
+          <p
+            className="account-error"
+            role="alert"
           >
-            <UserRound size={17} aria-hidden="true" />
-            <span>My profile</span>
-          </button>
+            {error}
+          </p>
+        )}
 
-          <button
-            type="button"
-            className="account-menu-item"
-            disabled
-            title="Settings coming soon"
-          >
-            <Settings size={17} aria-hidden="true" />
-            <span>Settings</span>
-          </button>
+        {/* Sign out */}
 
-          <div className="account-divider" />
-
-          {error && (
-            <p className="account-error" role="alert">
-              {error}
-            </p>
+        <button
+          ref={signOutRef}
+          type="button"
+          className="account-menu-item account-signout"
+          onClick={handleSignOut}
+          aria-disabled={isSigningOut}
+          aria-busy={isSigningOut}
+        >
+          {isSigningOut ? (
+            <LoaderCircle
+              size={17}
+              className="auth-spinner"
+              aria-hidden="true"
+            />
+          ) : (
+            <LogOut
+              size={17}
+              aria-hidden="true"
+            />
           )}
 
-          <button
-            ref={signOutRef}
-            type="button"
-            className="account-menu-item account-signout"
-            onClick={handleSignOut}
-            aria-disabled={isSigningOut}
-            aria-busy={isSigningOut}
-          >
-            {isSigningOut ? (
-              <LoaderCircle
-                size={17}
-                className="auth-spinner"
-                aria-hidden="true"
-              />
-            ) : (
-              <LogOut size={17} aria-hidden="true" />
-            )}
-
-            <span>
-              {isSigningOut
-                ? "Signing out..."
-                : "Sign out"}
-            </span>
-          </button>
-        </div>
-      )}
+          <span>
+            {isSigningOut
+              ? "Signing out..."
+              : "Sign out"}
+          </span>
+        </button>
+      </div>
     </div>
   );
 }

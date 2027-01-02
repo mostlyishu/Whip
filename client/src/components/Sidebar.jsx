@@ -245,7 +245,10 @@ function handleHistoryLight(event) {
 
       {/* Main navigation */}
 
-      <nav className="sidebar-nav">
+      <nav
+        className="sidebar-nav"
+        onPointerMove={handleNavigationLight}
+      >
         <button
           type="button"
           className="nav-item"
@@ -254,7 +257,6 @@ function handleHistoryLight(event) {
           aria-label="Search chats"
           aria-haspopup="dialog"
           title={`Search chats (${modifierKey} + K)`}
-          onPointerMove={handleNavigationLight}
         >
           <Search size={18} />
 
@@ -290,26 +292,26 @@ function handleHistoryLight(event) {
           );
         })}
       </nav>
-      <button
-        type="button"
-        className="nav-item"
-        onClick={onOpenArchives}
-        disabled={
-          isLoading ||
-          Boolean(pinningConversationId) ||
-          Boolean(archivingConversationId)
-        }
-        aria-label="Archived chats"
-        aria-haspopup="dialog"
-        title="Archived chats"
-      >
-        <Archive size={18} />
+     <button
+  type="button"
+  className="nav-item"
+  onClick={onOpenArchives}
+  onPointerMove={handleNavigationLight}
+  disabled={
+    isLoading ||
+    Boolean(pinningConversationId) ||
+    Boolean(archivingConversationId)
+  }
+  aria-label="Archived chats"
+  aria-haspopup="dialog"
+  title="Archived chats"
+>
+  <Archive size={18} />
 
-        {!collapsed && (
-          <span>Archived chats</span>
-        )}
-      </button>
-
+  {!collapsed && (
+    <span>Archived chats</span>
+  )}
+</button>
       <div className="sidebar-divider" />
 
       {/* Grouped conversation history */}
@@ -323,39 +325,39 @@ function handleHistoryLight(event) {
           <h3 className="sidebar-label">
             Recent chats
           </h3>
-          {pinError && (
+         {pinError && (
   <div
     className="history-action-error"
     role="alert"
   >
     <span>{pinError}</span>
-              {archiveError && (
-                <div
-                  className="history-action-error"
-                  role="alert"
-                >
-                  <span>{archiveError}</span>
-
-                  <button
-                    type="button"
-                    onClick={onDismissArchiveError}
-                    aria-label="Dismiss archive error"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-              )}
 
     <button
       type="button"
       onClick={onDismissPinError}
-      aria-label="Dismiss error"
+      aria-label="Dismiss pin error"
     >
       <X size={14} />
     </button>
   </div>
 )}
 
+{archiveError && (
+  <div
+    className="history-action-error"
+    role="alert"
+  >
+    <span>{archiveError}</span>
+
+    <button
+      type="button"
+      onClick={onDismissArchiveError}
+      aria-label="Dismiss archive error"
+    >
+      <X size={14} />
+    </button>
+  </div>
+)}
           {historyLoading &&
             conversations.length === 0 && (
               <div
@@ -496,24 +498,25 @@ function handleHistoryLight(event) {
       {/* Keyboard shortcuts */}
 
       <button
-        type="button"
-        className="nav-item shortcuts-trigger"
-        onClick={onOpenShortcuts}
-        title={`Keyboard shortcuts (${modifierKey} + /)`}
-        aria-label="Keyboard shortcuts"
-      >
-        <Keyboard size={18} />
+  type="button"
+  className="nav-item shortcuts-trigger"
+  onClick={onOpenShortcuts}
+  onPointerMove={handleNavigationLight}
+  title={`Keyboard shortcuts (${modifierKey} + /)`}
+  aria-label="Keyboard shortcuts"
+>
+  <Keyboard size={18} />
 
-        {!collapsed && (
-          <>
-            <span>Shortcuts</span>
+  {!collapsed && (
+    <>
+      <span>Shortcuts</span>
 
-            <kbd className="sidebar-shortcut-key">
-              {modifierKey} /
-            </kbd>
-          </>
-        )}
-      </button>
+      <kbd className="sidebar-shortcut-key">
+        {modifierKey} /
+      </kbd>
+    </>
+  )}
+</button>
 
       {/* Account menu */}
 
